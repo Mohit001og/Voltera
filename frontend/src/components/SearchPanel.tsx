@@ -1,40 +1,23 @@
 import React from 'react';
-import { 
-  Search, 
-  SlidersHorizontal, 
-  MapPin, 
-  Zap, 
-  RefreshCw, 
-  ArrowLeft, 
-  ThumbsUp, 
-  CheckCircle2, 
-  XCircle, 
-  Hourglass, 
-  Image, 
-  Send, 
-  MessageSquare, 
-  Calendar, 
-  User, 
+import {
+  Search,
+  SlidersHorizontal,
+  MapPin,
+  Zap,
+  RefreshCw,
+  ArrowLeft,
+  ThumbsUp,
+  XCircle,
+  Hourglass,
+  Image,
+  Send,
+  MessageSquare,
+  Calendar,
+  User,
   Award,
   AlertCircle,
-  Flag
 } from 'lucide-react';
-
-export interface Station {
-  id: string;
-  name: string;
-  address: string;
-  city: string;
-  state: string;
-  postal_code: string;
-  country: string;
-  latitude: number;
-  longitude: number;
-  status: string;
-  is_public: boolean;
-  access_hours: string | null;
-  distance_meters: number | null;
-}
+import { Station } from '../types/station';
 
 interface SearchPanelProps {
   stations: Station[];
@@ -82,7 +65,7 @@ export default function SearchPanel({
   const [reportType, setReportType] = React.useState('CHECK_IN');
   const [reportedStatus, setReportedStatus] = React.useState('WORKING');
   const [description, setDescription] = React.useState('');
-  const [rating, setRating] = React.useState(5);
+  const [rating] = React.useState(5);
   const [queueLength, setQueueLength] = React.useState(0);
   const [commentText, setCommentText] = React.useState('');
   const [photoUrls, setPhotoUrls] = React.useState('');
@@ -506,7 +489,7 @@ export default function SearchPanel({
                       <span className="text-[11px] font-bold text-white leading-none flex items-center gap-1">
                         Anonymous Driver
                         {report.is_verified && (
-                          <Award className="w-3 h-3 text-brand-400" title="Verified User" />
+                          <Award className="w-3 h-3 text-brand-400" />
                         )}
                       </span>
                       <span className="text-[9px] text-dark-500 font-mono flex items-center gap-1 mt-0.5">
@@ -778,44 +761,50 @@ export default function SearchPanel({
             </p>
           </div>
         ) : (
-          stations.map((station) => (
-            <div
-              key={station.id}
-              onClick={() => onSelectStation(station)}
-              className={`p-4 rounded-2xl cursor-pointer transition-all duration-200 border ${
-                selectedStation?.id === station.id
-                  ? 'bg-brand-950/20 border-brand-500/60 shadow-lg shadow-brand-500/5'
-                  : 'bg-dark-950/40 border-dark-800/80 hover:bg-dark-900/30 hover:border-dark-700'
-              }`}
-            >
-              <div className="flex justify-between items-start gap-2 mb-2">
-                <h3 className="font-bold text-sm text-white tracking-wide leading-snug line-clamp-1">
-                  {station.name}
-                </h3>
-                <span className={`px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-md shrink-0 ${getStatusColor(station.status)}`}>
-                  {station.status}
-                </span>
-              </div>
-              
-              <p className="text-xs text-dark-400 line-clamp-1 mb-3 flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 shrink-0 text-dark-500" />
-                {station.address}, {station.city}
-              </p>
+          stations.map((station) => {
+            const stationId = (station as Station).id;
+            const selectedStationId = (selectedStation as Station | null)?.id ?? null;
+            const isSelected = selectedStationId === stationId;
 
-              <div className="flex items-center justify-between text-[11px] text-dark-400 border-t border-t-dark-950 pt-2.5 font-medium">
-                <span className="flex items-center gap-1">
-                  <Zap className="w-3.5 h-3.5 text-brand-500" />
-                  {station.access_hours || '24/7 Access'}
-                </span>
-                
-                {station.distance_meters !== null && (
-                  <span className="font-mono text-dark-300 font-bold flex items-center gap-1 bg-dark-950 px-2 py-0.5 rounded-lg border border-dark-800">
-                    {formatDistance(station.distance_meters)}
+            return (
+              <div
+                key={stationId}
+                onClick={() => onSelectStation(station)}
+                className={`p-4 rounded-2xl cursor-pointer transition-all duration-200 border ${
+                  isSelected
+                    ? 'bg-brand-950/20 border-brand-500/60 shadow-lg shadow-brand-500/5'
+                    : 'bg-dark-950/40 border-dark-800/80 hover:bg-dark-900/30 hover:border-dark-700'
+                }`}
+              >
+                <div className="flex justify-between items-start gap-2 mb-2">
+                  <h3 className="font-bold text-sm text-white tracking-wide leading-snug line-clamp-1">
+                    {station.name}
+                  </h3>
+                  <span className={`px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-md shrink-0 ${getStatusColor(station.status)}`}>
+                    {station.status}
                   </span>
-                )}
+                </div>
+
+                <p className="text-xs text-dark-400 line-clamp-1 mb-3 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 shrink-0 text-dark-500" />
+                  {station.address}, {station.city}
+                </p>
+
+                <div className="flex items-center justify-between text-[11px] text-dark-400 border-t border-t-dark-950 pt-2.5 font-medium">
+                  <span className="flex items-center gap-1">
+                    <Zap className="w-3.5 h-3.5 text-brand-500" />
+                    {station.access_hours || '24/7 Access'}
+                  </span>
+
+                  {station.distance_meters !== null && (
+                    <span className="font-mono text-dark-300 font-bold flex items-center gap-1 bg-dark-950 px-2 py-0.5 rounded-lg border border-dark-800">
+                      {formatDistance(station.distance_meters)}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

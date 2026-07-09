@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
-import { Navigation, MapPin, ShieldAlert, Zap, Clock } from 'lucide-react';
-import { Station } from './SearchPanel';
+import { Navigation, MapPin, Zap, Clock } from 'lucide-react';
+import { Station } from '../types/station';
 
 interface MapProps {
   stations: Station[];
