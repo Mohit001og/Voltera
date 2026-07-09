@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgis/postgis:15-3.3-alpine
+    container_name: voltera_db
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-voltera}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword_change_me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: voltera_backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      # prevent local node_modules or python venv from mapping back/forth if applicable,
+      # but for python, mounting the entire backend folder is fine.
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.example # Defaults, will be overridden by .env if it exists
+    environment:
+      - DATABASE_SYNC_URL=postgresql://postgres:postgrespassword_change_me@db:5432/voltera
+      - DATABASE_ASYNC_URL=postgresql+asyncpg://postgres:postgrespassword_change_me@db:5432/voltera
+      - POSTGRES_HOST=db
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    container_name: voltera_frontend
+    restart: always
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    env_file:
+      - .env.example
+    environment:
+      - VITE_API_URL=http://localhost:8000/api/v1
+    command: npm run dev -- --host 0.0.0.0
+
+volumes:
+  postgres_data:
