@@ -1,0 +1,22 @@
+{
+  "name": "voltera-e2e",
+  "version": "1.0.0",
+  "description": "Playwright end-to-end test suite for Voltera EV Intelligence Platform",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:auth": "playwright test tests/02-auth.spec.ts",
+    "test:dashboard": "playwright test tests/03-dashboard.spec.ts",
+    "test:responsive": "playwright test tests/05-responsive.spec.ts",
+    "test:a11y": "playwright test tests/09-accessibility.spec.ts",
+    "test:perf": "playwright test tests/10-performance.spec.ts",
+    "test:ci": "playwright test --reporter=github",
+    "report": "playwright show-report playwright-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.45.0",
+    "@axe-core/playwright": "^4.9.1"
+  }
+}

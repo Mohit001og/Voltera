@@ -6,8 +6,8 @@ interface AppShellRouteProps {
   title?: string;
   subtitle?: string;
   isLoading?: boolean;
-  isAuthenticated?: boolean;
-  currentPath?: string;
+  activeTab: string;
+  onTabChange: (tab: string) => void;
 }
 
 export function AppShellRoute({ children, ...props }: AppShellRouteProps) {

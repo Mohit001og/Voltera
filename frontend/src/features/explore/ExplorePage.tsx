@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState, useEffect } from 'react';
+import { useSearchStations } from '@/hooks/useStations';
 import {
   ArrowUpDown,
   BatteryCharging,
@@ -14,62 +14,63 @@ import {
 } from 'lucide-react';
 import MapComponent from '@/components/Map';
 import { Station } from '@/types/station';
+import { Button } from '@/components/ui/button';
+import StationDetailsPage from '../station/StationDetailsPage';
 
-const API_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
-const connectorOptions = ['any', 'CCS1', 'CCS2', 'NACS', 'CHAdeMO', 'TYPE2'];
-const speedOptions = [0, 50, 100, 150, 250];
+const connectorOptions = ['any', 'CCS2', 'TYPE2', '15A AC Socket'];
+const speedOptions = [0, 30, 60, 120, 150];
 const priceOptions = ['any', 'budget', 'balanced', 'premium'];
 const sortOptions = [
   { value: 'distance', label: 'Nearest first' },
   { value: 'name', label: 'Name' },
-  { value: 'price', label: 'Price' },
+  { value: 'price', label: 'Price (₹/kWh)' },
 ];
 
 const getNetworkName = (station: Station) => {
   const name = station.name.toLowerCase();
-  if (name.includes('tesla')) return 'Tesla Supercharger';
-  if (name.includes('evgo')) return 'EVgo';
-  if (name.includes('chargepoint')) return 'ChargePoint';
-  if (name.includes('electrify')) return 'Electrify America';
-  if (name.includes('voltera')) return 'Voltera';
+  if (name.includes('tata power')) return 'Tata Power EZ Charge';
+  if (name.includes('jio-bp')) return 'Jio-bp pulse';
+  if (name.includes('zeon')) return 'Zeon Charging';
+  if (name.includes('statiq')) return 'Statiq';
+  if (name.includes('chargezone')) return 'ChargeZone';
+  if (name.includes('voltera')) return 'Voltera Hub';
   return 'Network';
 };
 
 const getConnectorTypes = (station: Station) => {
   const name = station.name.toLowerCase();
-  if (name.includes('tesla')) return ['NACS'];
-  if (name.includes('chargepoint')) return ['CCS1', 'CCS2'];
-  if (name.includes('evgo')) return ['CCS1', 'CHAdeMO'];
-  if (name.includes('electrify')) return ['CCS1', 'NACS'];
-  return ['CCS1', 'TYPE2'];
+  if (name.includes('tata power') || name.includes('zeon') || name.includes('jio-bp') || name.includes('chargezone')) return ['CCS2'];
+  if (name.includes('voltera')) return ['CCS2', 'TYPE2'];
+  return ['TYPE2', '15A AC Socket'];
 };
 
 const getPowerKw = (station: Station) => {
   const name = station.name.toLowerCase();
-  if (name.includes('tesla')) return 250;
-  if (name.includes('evgo')) return 180;
-  if (name.includes('chargepoint')) return 150;
-  if (name.includes('electrify')) return 220;
-  return 100;
+  if (name.includes('zeon')) return 150;
+  if (name.includes('jio-bp')) return 120;
+  if (name.includes('chargezone')) return 60;
+  if (name.includes('tata power')) return 50;
+  if (name.includes('voltera')) return 240;
+  return 22;
 };
 
 const getEstimatedPrice = (station: Station) => {
-  const base = station.name.toLowerCase().includes('tesla')
-    ? 0.32
-    : station.name.toLowerCase().includes('evgo')
-      ? 0.37
-      : station.name.toLowerCase().includes('electrify')
-        ? 0.41
-        : station.name.toLowerCase().includes('chargepoint')
-          ? 0.35
-          : 0.34;
+  const base = station.name.toLowerCase().includes('voltera')
+    ? 26
+    : station.name.toLowerCase().includes('zeon')
+      ? 24
+      : station.name.toLowerCase().includes('jio-bp')
+        ? 23
+        : station.name.toLowerCase().includes('tata power')
+          ? 21
+          : 18;
 
-  if (station.status.toUpperCase() === 'OFFLINE') return base + 0.12;
-  if (station.status.toUpperCase() === 'PLANNED') return base + 0.08;
-  if (station.status.toUpperCase() === 'IN_USE') return base + 0.03;
+  if (station.status.toUpperCase() === 'IN_USE') return base + 2;
   return base;
 };
+
+
 
 export default function ExplorePage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,26 +80,39 @@ export default function ExplorePage() {
   const [priceFilter, setPriceFilter] = useState('any');
   const [sortBy, setSortBy] = useState('distance');
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
-  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+  const [userLocation, setUserLocation] = useState<[number, number] | null>([17.3850, 78.4867]);
+  const [showDetailedStation, setShowDetailedStation] = useState(false);
+
+  // Pagination & Range States
+  const [limit, setLimit] = useState(10);
+  const [radiusFilter, setRadiusFilter] = useState(100); // Defaults to 100 km range
+
+  // Reset pagination skip bounds when search queries or filters alter
+  useEffect(() => {
+    setLimit(10);
+  }, [connectorFilter, networkFilter, speedFilter, priceFilter, searchQuery, radiusFilter, sortBy]);
 
   const queryParams = useMemo(() => {
-    const params = new URLSearchParams();
-    if (connectorFilter !== 'any') params.set('connector', connectorFilter);
-    if (speedFilter > 0) params.set('min_speed', String(speedFilter));
-    params.set('sort_by', sortBy === 'price' ? 'created_at' : sortBy);
-    params.set('limit', '50');
-    return params.toString();
-  }, [connectorFilter, speedFilter, sortBy]);
+    return {
+      connector: connectorFilter !== 'any' ? connectorFilter.toUpperCase() : undefined,
+      min_speed: speedFilter > 0 ? speedFilter : undefined,
+      sort_by: (sortBy === 'price' ? 'created_at' : sortBy) as any,
+      limit: limit,
+      radius: radiusFilter * 1000, // convert km to meters
+      lat: userLocation ? userLocation[0] : undefined,
+      lon: userLocation ? userLocation[1] : undefined,
+    };
+  }, [connectorFilter, speedFilter, sortBy, userLocation, limit, radiusFilter]);
 
-  const { data: stations = [], isLoading, isFetching, error, refetch } = useQuery<Station[]>({
-    queryKey: ['explore-stations', queryParams],
-    queryFn: async () => {
-      const response = await fetch(`${API_URL}/stations/search?${queryParams}`);
-      if (!response.ok) throw new Error('Unable to load charging stations.');
-      return response.json();
-    },
-    retry: false,
-  });
+  const { data: fetchedStations, isLoading, isFetching, error, refetch } = useSearchStations(queryParams);
+
+  const stations = useMemo(() => {
+    // Typecast or map API response models to frontend Station compatibility
+    if (fetchedStations && fetchedStations.length > 0) {
+      return fetchedStations as unknown as Station[];
+    }
+    return [];
+  }, [fetchedStations]);
 
   const filteredStations = useMemo(() => {
     const lowerQuery = searchQuery.trim().toLowerCase();
@@ -116,9 +130,9 @@ export default function ExplorePage() {
       const estimatedPrice = getEstimatedPrice(station);
       const matchesPrice =
         priceFilter === 'any' ||
-        (priceFilter === 'budget' && estimatedPrice <= 0.35) ||
-        (priceFilter === 'balanced' && estimatedPrice > 0.35 && estimatedPrice <= 0.39) ||
-        (priceFilter === 'premium' && estimatedPrice > 0.39);
+        (priceFilter === 'budget' && estimatedPrice <= 20) ||
+        (priceFilter === 'balanced' && estimatedPrice > 20 && estimatedPrice <= 24) ||
+        (priceFilter === 'premium' && estimatedPrice > 24);
 
       return matchesQuery && matchesNetwork && matchesPrice;
     })
@@ -135,6 +149,15 @@ export default function ExplorePage() {
   }, [stations, searchQuery, networkFilter, priceFilter, sortBy]);
 
   const activeStation = selectedStation ?? filteredStations[0] ?? null;
+
+  if (showDetailedStation && activeStation) {
+    return (
+      <StationDetailsPage
+        station={activeStation}
+        onBack={() => setShowDetailedStation(false)}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col overflow-hidden bg-dark-950 text-dark-100">
@@ -156,7 +179,7 @@ export default function ExplorePage() {
             </div>
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr_0.7fr_0.7fr_0.7fr]">
+          <div className="grid gap-3 lg:grid-cols-[1fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr]">
             <label className="flex items-center gap-2 rounded-2xl border border-dark-800 bg-dark-900/80 px-3 py-3">
               <Search className="h-4 w-4 text-dark-500" />
               <input
@@ -165,6 +188,21 @@ export default function ExplorePage() {
                 placeholder="Search city, address, or station"
                 className="w-full bg-transparent text-sm text-white outline-none placeholder:text-dark-500"
               />
+            </label>
+
+            <label className="flex items-center gap-2 rounded-2xl border border-dark-800 bg-dark-900/80 px-3 py-3 text-sm text-dark-300">
+              <MapPin className="h-4 w-4 text-brand-300" />
+              <select
+                value={radiusFilter}
+                onChange={(event) => setRadiusFilter(Number(event.target.value))}
+                className="w-full bg-transparent outline-none"
+              >
+                <option value={10} className="bg-dark-900 text-white">Within 10 km</option>
+                <option value={50} className="bg-dark-900 text-white">Within 50 km</option>
+                <option value={100} className="bg-dark-900 text-white">Within 100 km</option>
+                <option value={200} className="bg-dark-900 text-white">Within 200 km</option>
+                <option value={500} className="bg-dark-900 text-white">Within 500 km</option>
+              </select>
             </label>
 
             <label className="flex items-center gap-2 rounded-2xl border border-dark-800 bg-dark-900/80 px-3 py-3 text-sm text-dark-300">
@@ -189,12 +227,13 @@ export default function ExplorePage() {
                 onChange={(event) => setNetworkFilter(event.target.value)}
                 className="w-full bg-transparent outline-none"
               >
-                <option value="any" className="bg-dark-900 text-white">All networks</option>
-                <option value="tesla" className="bg-dark-900 text-white">Tesla</option>
-                <option value="evgo" className="bg-dark-900 text-white">EVgo</option>
-                <option value="chargepoint" className="bg-dark-900 text-white">ChargePoint</option>
-                <option value="electrify" className="bg-dark-900 text-white">Electrify</option>
-                <option value="voltera" className="bg-dark-900 text-white">Voltera</option>
+                <option value="any" className="bg-dark-900 text-white font-sans">All networks</option>
+                <option value="tata power" className="bg-dark-900 text-white font-sans">Tata Power</option>
+                <option value="jio-bp" className="bg-dark-900 text-white font-sans">Jio-bp pulse</option>
+                <option value="zeon" className="bg-dark-900 text-white font-sans">Zeon Charging</option>
+                <option value="statiq" className="bg-dark-900 text-white font-sans">Statiq</option>
+                <option value="chargezone" className="bg-dark-900 text-white font-sans">ChargeZone</option>
+                <option value="voltera" className="bg-dark-900 text-white font-sans">Voltera Hub</option>
               </select>
             </label>
 
@@ -293,13 +332,19 @@ export default function ExplorePage() {
                       </p>
                     </div>
                     {activeStation ? (
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-2 items-center">
                         <span className="rounded-full border border-brand-500/20 bg-brand-500/12 px-3 py-1 text-xs font-medium text-brand-300">
                           {activeStation.status}
                         </span>
                         <span className="rounded-full border border-dark-700 bg-dark-900/80 px-3 py-1 text-xs font-medium text-dark-300">
                           {getPowerKw(activeStation)} kW
                         </span>
+                        <Button
+                          onClick={() => setShowDetailedStation(true)}
+                          className="h-8 rounded-full text-xs font-semibold px-4 shadow-md bg-brand-500 hover:bg-brand-400 text-dark-950 ml-2 animate-pulseGlow"
+                        >
+                          View Station Hub ↗
+                        </Button>
                       </div>
                     ) : null}
                   </div>
@@ -382,13 +427,27 @@ export default function ExplorePage() {
 
                     <div className="mt-4 flex items-center justify-between text-sm">
                       <span className="text-dark-400">
-                        {station.distance_meters ? `${Math.round(station.distance_meters / 1609)} mi away` : 'Nearby'}
+                        {station.distance_meters ? `${(station.distance_meters / 1000).toFixed(1)} km away` : 'Nearby'}
                       </span>
-                      <span className="font-semibold text-brand-300">${estimatedPrice.toFixed(2)}/kWh</span>
+                      <span className="font-semibold text-brand-300">₹{estimatedPrice}/kWh</span>
                     </div>
                   </button>
                 );
               })
+            )}
+            {filteredStations.length >= limit && (
+              <Button
+                variant="secondary"
+                onClick={() => setLimit((prev) => prev + 10)}
+                disabled={isFetching}
+                className="w-full rounded-2xl py-3 text-xs font-semibold gap-2 border-white/5 bg-white/5 hover:bg-white/10 shrink-0 mt-2 text-white"
+              >
+                {isFetching ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-brand-400" />
+                ) : (
+                  'Load More Stations'
+                )}
+              </Button>
             )}
           </aside>
         </div>

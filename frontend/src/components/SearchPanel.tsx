@@ -17,7 +17,7 @@ import {
   Award,
   AlertCircle,
 } from 'lucide-react';
-import { Station } from '../types/station';
+import { Station, getNetworkMetadata } from '../types/station';
 
 interface SearchPanelProps {
   stations: Station[];
@@ -57,6 +57,7 @@ export default function SearchPanel({
   onLoginClick,
 }: SearchPanelProps) {
   const [showFilters, setShowFilters] = React.useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [reports, setReports] = React.useState<any[]>([]);
   const [loadingReports, setLoadingReports] = React.useState(false);
   const [showReportForm, setShowReportForm] = React.useState(false);
@@ -187,7 +188,7 @@ export default function SearchPanel({
         const errData = await res.json();
         setErrorMsg(errData.detail || 'Failed to submit report.');
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Network error. Please try again.');
     } finally {
       setSubmittingReport(false);
@@ -223,7 +224,7 @@ export default function SearchPanel({
       } else {
         alert('Failed to moderate report.');
       }
-    } catch (err) {
+    } catch {
       alert('Network error.');
     } finally {
       setModifying(prev => ({ ...prev, [reportId]: false }));
@@ -247,8 +248,8 @@ export default function SearchPanel({
 
   const formatDistance = (meters: number | null) => {
     if (meters === null) return null;
-    const miles = meters * 0.000621371;
-    return `${miles.toFixed(1)} mi`;
+    const km = meters / 1000;
+    return `${km.toFixed(1)} km`;
   };
 
   // 1. RENDERING SELECTED STATION DETAIL DRAWER VIEW
@@ -275,11 +276,59 @@ export default function SearchPanel({
         {/* Station Details */}
         <div className="p-5 flex flex-col gap-4 border-b border-dark-800/60">
           <div>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              {selectedStation.network && (
+                <span className={`px-2 py-0.5 rounded-[6px] text-[10px] font-bold border ${getNetworkMetadata(selectedStation.network).color}`}>
+                  {getNetworkMetadata(selectedStation.network).shortName}
+                </span>
+              )}
+              {selectedStation.rating && (
+                <span className="text-xs text-amber-400 font-bold flex items-center gap-0.5">
+                  ★ {selectedStation.rating.toFixed(1)} ({selectedStation.reviews_count || 10} reviews)
+                </span>
+              )}
+            </div>
             <h2 className="text-lg font-bold text-white tracking-wide leading-tight mb-1.5">{selectedStation.name}</h2>
             <p className="text-xs text-dark-400 flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 shrink-0 text-brand-500" />
               <span>{selectedStation.address}, {selectedStation.city}, {selectedStation.state}</span>
             </p>
+          </div>
+
+          {/* Pricing, Speed, Plugs Row */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="bg-dark-950/40 border border-dark-850 p-2.5 rounded-xl text-center">
+              <span className="block text-[10px] text-dark-400 font-semibold uppercase tracking-wider">Speed</span>
+              <span className="text-xs font-bold text-white font-mono">{selectedStation.charging_speed_kw || 60} kW</span>
+            </div>
+            <div className="bg-dark-950/40 border border-dark-850 p-2.5 rounded-xl text-center">
+              <span className="block text-[10px] text-dark-400 font-semibold uppercase tracking-wider">Rate</span>
+              <span className="text-xs font-bold text-brand-400 font-mono">₹{selectedStation.price_per_kwh || 18}/kWh</span>
+            </div>
+            <div className="bg-dark-950/40 border border-dark-850 p-2.5 rounded-xl text-center">
+              <span className="block text-[10px] text-dark-400 font-semibold uppercase tracking-wider">Plugs</span>
+              <span className="text-xs font-bold text-electric-300 font-mono">{selectedStation.plug_count || 4} Bays</span>
+            </div>
+          </div>
+
+          {/* Amenities and Reliability */}
+          <div className="flex flex-col gap-2 bg-dark-950/20 border border-dark-850 p-4 rounded-2xl">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-dark-400 font-semibold">Reliability Index</span>
+              <span className="font-bold text-emerald-400 font-mono">{selectedStation.reliability_score || 95}%</span>
+            </div>
+            {selectedStation.amenities && selectedStation.amenities.length > 0 && (
+              <div className="mt-2.5 pt-2.5 border-t border-dark-850/80">
+                <span className="block text-[9px] uppercase tracking-wider font-bold text-dark-400 mb-2">Station Amenities</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedStation.amenities.map((item, idx) => (
+                    <span key={idx} className="bg-dark-950 px-2.5 py-1 text-[10px] text-dark-300 rounded-lg border border-dark-850">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Crowdsourced statistics card */}
@@ -712,11 +761,10 @@ export default function SearchPanel({
                 className="w-full bg-dark-950 border border-dark-800 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-brand-500"
               >
                 <option value="ALL">All Connectors</option>
-                <option value="CCS1">CCS1 (US Fast)</option>
-                <option value="CCS2">CCS2 (EU Fast)</option>
-                <option value="NACS">NACS (Tesla)</option>
-                <option value="CHAdeMO">CHAdeMO</option>
-                <option value="TYPE2">Type 2 (AC)</option>
+                <option value="CCS2">CCS2 (Standard DC Fast)</option>
+                <option value="TYPE2">Type 2 (Standard AC)</option>
+                <option value="15A AC Socket">15A AC Socket (2W/3W)</option>
+                <option value="GB/T">GB/T (Legacy Fleet DC)</option>
               </select>
             </div>
 
@@ -783,6 +831,29 @@ export default function SearchPanel({
                   <span className={`px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-md shrink-0 ${getStatusColor(station.status)}`}>
                     {station.status}
                   </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                  {station.network && (
+                    <span className={`px-2 py-0.5 rounded-[6px] text-[9px] font-bold border ${getNetworkMetadata(station.network).color}`}>
+                      {getNetworkMetadata(station.network).shortName}
+                    </span>
+                  )}
+                  {station.rating && (
+                    <span className="text-[10px] text-amber-400 font-bold flex items-center gap-0.5">
+                      ★ {station.rating.toFixed(1)}
+                    </span>
+                  )}
+                  {station.charging_speed_kw && (
+                    <span className="text-[10px] text-electric-300 font-bold font-mono">
+                      ⚡ {station.charging_speed_kw} kW
+                    </span>
+                  )}
+                  {station.price_per_kwh && (
+                    <span className="text-[10px] text-foreground-soft font-semibold font-mono">
+                      ₹{station.price_per_kwh}/kWh
+                    </span>
+                  )}
                 </div>
 
                 <p className="text-xs text-dark-400 line-clamp-1 mb-3 flex items-center gap-1">

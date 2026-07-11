@@ -50,6 +50,7 @@
   .bg-white\/12 { background-color: rgba(255, 255, 255, 0.12); }
 }
 
+/* Glass panel classes */
 .glass-panel {
   background: rgba(21, 26, 35, 0.72);
   backdrop-filter: blur(16px);
@@ -62,24 +63,49 @@
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
 .glass-card:hover {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(52, 168, 140, 0.3);
-  box-shadow: 0 10px 25px -5px rgba(52, 168, 140, 0.1), 0 8px 10px -6px rgba(52, 168, 140, 0.1);
+  border-color: rgba(52, 168, 140, 0.35);
+  transform: translateY(-2.5px);
+  box-shadow: 0 12px 30px -5px rgba(52, 168, 140, 0.08), 0 8px 12px -6px rgba(52, 168, 140, 0.06);
 }
 
+/* Leaflet Container and Custom Neon Popups */
 .leaflet-container {
   width: 100%;
   height: 100%;
-  background-color: #0f1115 !important;
+  background-color: #0c0e12 !important;
 }
 
+.leaflet-popup-content-wrapper {
+  background: rgba(16, 20, 28, 0.92) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(52, 168, 140, 0.25) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6), 0 0 15px rgba(52, 168, 140, 0.12) !important;
+  border-radius: 20px !important;
+  color: #fff !important;
+  font-family: inherit !important;
+  padding: 2px !important;
+}
+
+.leaflet-popup-tip {
+  background: rgba(16, 20, 28, 0.92) !important;
+  border: 1px solid rgba(52, 168, 140, 0.2) !important;
+}
+
+.leaflet-popup-content {
+  margin: 12px 16px !important;
+  line-height: 1.4 !important;
+}
+
+/* Custom Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -87,10 +113,148 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.25);
   border-radius: 999px;
+  transition: all 0.2s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(52, 168, 140, 0.5);
+  background: rgba(52, 168, 140, 0.45);
+}
+
+/* Transitions Keyframes */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes flowCharge {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes batteryFill {
+  0% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px rgba(52, 168, 140, 0.4));
+  }
+  100% {
+    opacity: 0.3;
+  }
+}
+
+/* Custom classes for animations */
+.animate-fadeIn {
+  animation: fadeIn 0.3s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
+}
+
+.animate-scaleUp {
+  animation: scaleUp 0.25s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.animate-pulseGlow {
+  animation: pulseGlow 2s infinite ease-in-out;
+}
+
+.animate-dashFlow {
+  stroke-dasharray: 6, 4;
+  animation: flowCharge 1.2s infinite linear;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.02) 25%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0.02) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s infinite linear;
+}
+
+.animate-batteryPulse {
+  animation: batteryFill 1.8s infinite ease-in-out;
+}
+
+/* Interactive click feedback transitions */
+button, select, input, a {
+  transition: all 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+button:active, a:active {
+  transform: scale(0.965);
+}
+
+button:disabled {
+  opacity: 0.55;
+  transform: none !important;
+  cursor: not-allowed;
+}
+
+/* Hover glow effect for premium buttons */
+.btn-hover-glow:hover:not(:disabled) {
+  transform: translateY(-0.5px);
+  filter: drop-shadow(0 0 6px rgba(52, 168, 140, 0.35));
+}
+
+/* ─── Global Search Command Palette ─────────────────────────────────────── */
+
+@keyframes searchFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes searchSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.search-backdrop {
+  animation: searchFadeIn 0.15s ease-out both;
+}
+
+.search-palette {
+  animation: searchSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

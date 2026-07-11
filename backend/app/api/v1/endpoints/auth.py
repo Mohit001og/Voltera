@@ -49,9 +49,15 @@ async def register(
     await db.flush() # populate ID field
     
     # Print mock email verification placeholder as required
-    mock_token = f"verify_{db_user.id}_{int(datetime.utcnow().timestamp())}"
-    print(f"\n[EMAIL SYSTEM PLACEHOLDER] Verification mail sent to {db_user.email}!")
-    print(f"[EMAIL SYSTEM PLACEHOLDER] Link: http://localhost:8000/api/v1/auth/verify-email?token={mock_token}\n")
+    try:
+        mock_token = f"verify_{db_user.id}_{int(datetime.utcnow().timestamp())}"
+        print(f"\n[EMAIL SYSTEM PLACEHOLDER] Verification mail sent to {db_user.email}!")
+        print(f"[EMAIL SYSTEM PLACEHOLDER] Link: http://localhost:8000/api/v1/auth/verify-email?token={mock_token}\n")
+    except Exception as e:
+        import logging
+        logging.getLogger("voltera.backend.auth").error(
+            f"Failed to generate/display mock email verification parameters: {e}"
+        )
     
     await db.commit()
     await db.refresh(db_user)
