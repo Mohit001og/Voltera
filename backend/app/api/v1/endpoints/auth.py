@@ -1,7 +1,8 @@
 from datetime import datetime, timedelta, timezone
+import logging
 import uuid
 from typing import Any
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -13,19 +14,76 @@ from app.core.security import (
     create_access_token,
     create_refresh_token,
     decode_token,
+    hash_refresh_token,
+    create_one_time_token,
+    hash_token,
     REFRESH_TOKEN_EXPIRE_DAYS,
 )
-from app.api.v1.schemas import Token, TokenRefreshRequest, UserCreate, UserResponse
-from app.repositories.models import UserModel, RefreshTokenModel
+from app.api.v1.schemas import Token, TokenRefreshRequest, UserCreate, UserResponse, SecurityTokenResponse
+from app.repositories.models import UserModel, RefreshTokenModel, SecurityTokenModel
+from app.core.config import settings
 
 router = APIRouter()
+logger = logging.getLogger("voltera.backend.auth")
+
+_failed_login_attempts: dict[str, list[datetime]] = {}
+
+
+def _normalize_refresh(refresh_token: str) -> str:
+    return hash_refresh_token(refresh_token)
+
+
+def _client_ip(request: Request | None) -> str:
+    if request is None:
+        return "unknown"
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _register_failed_attempt(key: str) -> None:
+    now = datetime.now(timezone.utc)
+    attempts = [ts for ts in _failed_login_attempts.get(key, []) if ts > now - timedelta(minutes=settings.AUTH_LOCKOUT_MINUTES)]
+    attempts.append(now)
+    _failed_login_attempts[key] = attempts
+
+
+def _is_locked_out(key: str) -> bool:
+    now = datetime.now(timezone.utc)
+    attempts = [ts for ts in _failed_login_attempts.get(key, []) if ts > now - timedelta(minutes=settings.AUTH_LOCKOUT_MINUTES)]
+    _failed_login_attempts[key] = attempts
+    return len(attempts) >= settings.AUTH_MAX_FAILED_ATTEMPTS
+
+
+async def _issue_security_token(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    token_type: str,
+    expires_in_minutes: int,
+    metadata: dict[str, Any] | None = None,
+) -> str:
+    token = create_one_time_token()
+    db.add(
+        SecurityTokenModel(
+            user_id=user_id,
+            token_hash=hash_token(token),
+            token_type=token_type,
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=expires_in_minutes),
+            token_metadata=metadata,
+        )
+    )
+    await db.flush()
+    return token
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register(
-    user_in: UserCreate, db: AsyncSession = Depends(get_db)
+    user_in: UserCreate,
+    request: Request,
+    db: AsyncSession = Depends(get_db)
 ) -> Any:
-    """Register a new user, hash the password, and print mock verification link."""
+    """Register a new user and create a one-time verification token."""
     # Check if user already exists
     result = await db.execute(select(UserModel).where(UserModel.email == user_in.email))
     existing_user = result.scalars().first()
@@ -47,32 +105,39 @@ async def register(
     )
     db.add(db_user)
     await db.flush() # populate ID field
-    
-    # Print mock email verification placeholder as required
-    try:
-        mock_token = f"verify_{db_user.id}_{int(datetime.utcnow().timestamp())}"
-        print(f"\n[EMAIL SYSTEM PLACEHOLDER] Verification mail sent to {db_user.email}!")
-        print(f"[EMAIL SYSTEM PLACEHOLDER] Link: http://localhost:8000/api/v1/auth/verify-email?token={mock_token}\n")
-    except Exception as e:
-        import logging
-        logging.getLogger("voltera.backend.auth").error(
-            f"Failed to generate/display mock email verification parameters: {e}"
-        )
+
+    verification_token = await _issue_security_token(
+        db,
+        db_user.id,
+        "EMAIL_VERIFICATION",
+        expires_in_minutes=60 * 24,
+        metadata={"email": db_user.email, "source_ip": _client_ip(request)},
+    )
+    logger.info("Issued email verification token", extra={"user_id": str(db_user.id), "request_id": getattr(request.state, "request_id", None)})
     
     await db.commit()
     await db.refresh(db_user)
+    if settings.ENABLE_DEV_TOKEN_OUTPUT:
+        setattr(db_user, "_verification_token", verification_token)
     return db_user
 
 
 @router.post("/login", response_model=Token)
 async def login(
-    form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db)
+    request: Request,
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: AsyncSession = Depends(get_db)
 ) -> Any:
     """OAuth2 password flow. Validates credentials and returns JWT access + refresh tokens."""
+    ip = _client_ip(request)
+    if _is_locked_out(ip):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many failed login attempts. Please wait and try again.")
+
     result = await db.execute(select(UserModel).where(UserModel.email == form_data.username))
     user = result.scalars().first()
     
     if not user or not verify_password(form_data.password, user.hashed_password):
+        _register_failed_attempt(ip)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Incorrect email or password"
@@ -91,9 +156,9 @@ async def login(
     expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     db_refresh_token = RefreshTokenModel(
         user_id=user.id,
-        token=refresh_token,
+        token=_normalize_refresh(refresh_token),
         expires_at=expires_at,
-        is_revoked=False
+        is_revoked=False,
     )
     db.add(db_refresh_token)
     await db.commit()
@@ -124,7 +189,7 @@ async def refresh_token(
     # Query token database to verify it is not revoked/expired
     result = await db.execute(
         select(RefreshTokenModel).where(
-            RefreshTokenModel.token == token,
+            RefreshTokenModel.token == _normalize_refresh(token),
             RefreshTokenModel.is_revoked == False
         )
     )
@@ -163,7 +228,7 @@ async def refresh_token(
     new_expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     db_new_refresh = RefreshTokenModel(
         user_id=user.id,
-        token=new_refresh_token,
+        token=_normalize_refresh(new_refresh_token),
         expires_at=new_expires_at,
         is_revoked=False
     )
@@ -183,7 +248,7 @@ async def logout(
 ) -> Any:
     """Revokes the provided refresh token in the database to end the session."""
     token = refresh_in.refresh_token
-    result = await db.execute(select(RefreshTokenModel).where(RefreshTokenModel.token == token))
+    result = await db.execute(select(RefreshTokenModel).where(RefreshTokenModel.token == _normalize_refresh(token)))
     db_token = result.scalars().first()
     
     if db_token:
@@ -193,46 +258,63 @@ async def logout(
     return {"detail": "Successfully logged out"}
 
 
-@router.post("/verify-email", status_code=status.HTTP_200_OK)
-async def verify_email(
-    token: str, db: AsyncSession = Depends(get_db)
-) -> Any:
-    """Verification placeholder. Checks the mock verification token layout to flag is_verified."""
-    if not token.startswith("verify_"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid verification token format"
+@router.post("/verify-email", response_model=SecurityTokenResponse, status_code=status.HTTP_200_OK)
+async def verify_email(token: str, db: AsyncSession = Depends(get_db)) -> Any:
+    token_hash = hash_token(token)
+    result = await db.execute(
+        select(SecurityTokenModel).where(
+            SecurityTokenModel.token_hash == token_hash,
+            SecurityTokenModel.token_type == "EMAIL_VERIFICATION",
+            SecurityTokenModel.consumed_at.is_(None),
         )
-        
-    try:
-        parts = token.split("_")
-        user_id_str = parts[1]
-    except IndexError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Malformed verification token"
-        )
-        
-    try:
-        user_id_uuid = uuid.UUID(user_id_str)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Malformed user ID in verification token"
-        )
-        
-    result = await db.execute(select(UserModel).where(UserModel.id == user_id_uuid))
-    user = result.scalars().first()
-    
+    )
+    db_token = result.scalars().first()
+    if not db_token or db_token.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification token")
+
+    user_result = await db.execute(select(UserModel).where(UserModel.id == db_token.user_id))
+    user = user_result.scalars().first()
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
-        
-    if user.is_verified:
-        return {"detail": "Email already verified"}
-        
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     user.is_verified = True
+    db_token.consumed_at = datetime.now(timezone.utc)
     await db.commit()
     return {"detail": "Email verification successful"}
+
+
+@router.post("/password-reset/request", response_model=SecurityTokenResponse)
+async def request_password_reset(email: str, db: AsyncSession = Depends(get_db)) -> Any:
+    result = await db.execute(select(UserModel).where(UserModel.email == email))
+    user = result.scalars().first()
+    if not user:
+        return {"detail": "If the account exists, a reset link has been generated."}
+    token = await _issue_security_token(db, user.id, "PASSWORD_RESET", expires_in_minutes=30, metadata={"email": email})
+    await db.commit()
+    return {
+        "detail": "If the account exists, a reset link has been generated.",
+        "token": token if settings.ENABLE_DEV_TOKEN_OUTPUT else None,
+    }
+
+
+@router.post("/password-reset/confirm", response_model=SecurityTokenResponse)
+async def confirm_password_reset(token: str, new_password: str, db: AsyncSession = Depends(get_db)) -> Any:
+    token_hash = hash_token(token)
+    result = await db.execute(
+        select(SecurityTokenModel).where(
+            SecurityTokenModel.token_hash == token_hash,
+            SecurityTokenModel.token_type == "PASSWORD_RESET",
+            SecurityTokenModel.consumed_at.is_(None),
+        )
+    )
+    db_token = result.scalars().first()
+    if not db_token or db_token.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired password reset token")
+
+    user_result = await db.execute(select(UserModel).where(UserModel.id == db_token.user_id))
+    user = user_result.scalars().first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    user.hashed_password = get_password_hash(new_password)
+    db_token.consumed_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"detail": "Password reset successful"}

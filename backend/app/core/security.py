@@ -1,5 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Union
+import hashlib
+import hmac
+import secrets
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 
@@ -10,8 +13,8 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 ALGORITHM = "HS256"
 # Token expirations
-ACCESS_TOKEN_EXPIRE_MINUTES = 15
-REFRESH_TOKEN_EXPIRE_DAYS = 7
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+REFRESH_TOKEN_EXPIRE_DAYS = settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -66,6 +69,14 @@ def create_refresh_token(
     return encoded_jwt
 
 
+def create_one_time_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 def decode_token(token: str) -> Optional[Dict[str, Any]]:
     """Verify and decode a JWT. Returns the payload dict, or None if invalid/expired."""
     try:
@@ -73,3 +84,12 @@ def decode_token(token: str) -> Optional[Dict[str, Any]]:
         return payload
     except JWTError:
         return None
+
+
+def hash_refresh_token(token: str) -> str:
+    """Store refresh tokens hashed at rest to reduce blast radius if the DB leaks."""
+    return hash_token(token)
+
+
+def compare_token_hash(token: str, hashed: str) -> bool:
+    return hmac.compare_digest(hash_refresh_token(token), hashed)

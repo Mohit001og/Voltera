@@ -1,11 +1,22 @@
+import logging
+import uuid
+from typing import Any
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 
-# Initialize FastAPI App
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s %(message)s",
+)
+logger = logging.getLogger("voltera.backend")
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="Scalable EV Charging Intelligence Platform Backend",
@@ -26,14 +37,49 @@ if settings.BACKEND_CORS_ORIGINS:
     )
 
 
-import logging
+def _request_id(request: Request) -> str:
+    existing = request.headers.get("x-request-id")
+    return existing or str(uuid.uuid4())
 
-# Setup structured logger
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-)
-logger = logging.getLogger("voltera.backend")
+
+def _correlation_id(request: Request) -> str:
+    existing = request.headers.get("x-correlation-id")
+    return existing or getattr(request.state, "request_id", str(uuid.uuid4()))
+
+
+def _error_payload(request: Request, status_code: int, message: str, code: str, detail: Any | None = None) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "message": message,
+        "code": code,
+        "request_id": getattr(request.state, "request_id", None),
+    }
+    if detail is not None:
+        payload["detail"] = detail
+    return payload
+
+
+@app.middleware("http")
+async def request_context_middleware(request: Request, call_next):
+    request.state.request_id = _request_id(request)
+    request.state.correlation_id = _correlation_id(request)
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception(
+            "Unhandled exception",
+            extra={
+                "request_id": request.state.request_id,
+                "correlation_id": request.state.correlation_id,
+                "path": request.url.path,
+            },
+        )
+        response = JSONResponse(
+            status_code=500,
+            content=_error_payload(request, 500, "The server encountered an unexpected error.", "INTERNAL_SERVER_ERROR"),
+        )
+    response.headers["x-request-id"] = request.state.request_id
+    response.headers["x-correlation-id"] = request.state.correlation_id
+    return response
 
 
 @app.on_event("startup")
@@ -59,17 +105,46 @@ async def on_startup():
         logger.info("SQLite database initialized successfully.")
 
 
-# Global exception handler for uncaught exceptions
-@app.exception_handler(Exception)
-async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    logger.exception(f"Unhandled server error on request path: {request.url.path}")
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    mapping = {
+        400: ("BAD_REQUEST", "The request could not be processed."),
+        401: ("UNAUTHORIZED", "Authentication is required."),
+        403: ("FORBIDDEN", "You do not have permission to perform this action."),
+        404: ("NOT_FOUND", "We could not find the requested resource."),
+        409: ("CONFLICT", "That item conflicts with an existing record."),
+        429: ("TOO_MANY_REQUESTS", "Too many requests. Please slow down."),
+        500: ("INTERNAL_SERVER_ERROR", "The server encountered an unexpected error."),
+        503: ("SERVICE_UNAVAILABLE", "The service is temporarily unavailable."),
+    }
+    code, message = mapping.get(exc.status_code, ("UNKNOWN_ERROR", "Something went wrong."))
+    detail = exc.detail if isinstance(exc.detail, (str, list, dict)) else None
+    logger.warning(
+        "HTTP exception",
+        extra={"request_id": request.state.request_id, "path": request.url.path, "status_code": exc.status_code},
+    )
     return JSONResponse(
-        status_code=500,
-        content={
-            "detail": "An internal server error occurred.",
-            "error": str(exc),
-            "path": request.url.path,
-        },
+        status_code=exc.status_code,
+        content=_error_payload(request, exc.status_code, message, code, detail=detail),
+        headers=getattr(exc, "headers", None),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    fields = []
+    for err in exc.errors():
+        loc = ".".join(str(p) for p in err.get("loc", []) if p != "body")
+        fields.append({"field": loc or "body", "message": err.get("msg", "Invalid value")})
+    return JSONResponse(
+        status_code=422,
+        content=_error_payload(
+            request,
+            422,
+            "Please review the highlighted fields and try again.",
+            "UNPROCESSABLE_ENTITY",
+            detail={"fields": fields},
+        ),
     )
 
 

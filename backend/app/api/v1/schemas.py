@@ -23,6 +23,11 @@ class TokenRefreshRequest(BaseModel):
     refresh_token: str
 
 
+class SecurityTokenResponse(BaseModel):
+    detail: str
+    token: Optional[str] = None
+
+
 # ==============================================================================
 # User Schemas
 # ==============================================================================

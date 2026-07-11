@@ -77,13 +77,33 @@ class RefreshTokenModel(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    token = Column(String(512), nullable=False, unique=True, index=True)
+    token = Column(String(128), nullable=False, unique=True, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     is_revoked = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     # Relationships
     user = relationship("UserModel", back_populates="refresh_tokens")
+
+
+class SecurityTokenModel(Base):
+    """Stores one-time security tokens for email verification and password reset."""
+    __tablename__ = "security_tokens"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash = Column(String(128), nullable=False, unique=True, index=True)
+    token_type = Column(
+        Enum("EMAIL_VERIFICATION", "PASSWORD_RESET", name="security_token_type"),
+        nullable=False,
+        index=True,
+    )
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    consumed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    token_metadata = Column(JSON, nullable=True)
+
+    user = relationship("UserModel")
 
 
 
@@ -99,7 +119,7 @@ class VehicleModel(Base):
     battery_capacity_kwh = Column(Numeric(5, 2), nullable=False) # e.g. 999.99 kWh max
     max_charge_power_kw = Column(Numeric(5, 2), nullable=False)   # e.g. 350.00 kW max
     connector_type = Column(
-        Enum("CCS1", "CCS2", "CHAdeMO", "NACS", "TYPE2", name="connector_type"),
+        Enum("CCS2", "TYPE2", "GB/T", "Bharat AC001", "Bharat DC001", name="connector_type"),
         nullable=False,
     )
     vin = Column(String(17), nullable=True, unique=True)
@@ -141,7 +161,7 @@ class ChargingStationModel(Base):
     address = Column(String(255), nullable=False)
     city = Column(String(100), nullable=False)
     state = Column(String(100), nullable=False)
-    country = Column(String(100), nullable=False, default="United States")
+    country = Column(String(100), nullable=False, default="India")
     postal_code = Column(String(20), nullable=False)
     
     # PostGIS spatial location coordinates (Longitude, Latitude)
@@ -185,9 +205,9 @@ class PricingPolicyModel(Base):
         Enum("PER_KWH", "PER_MINUTE", "FLAT_RATE", "HYBRID", name="billing_type"),
         nullable=False,
     )
-    currency = Column(String(3), nullable=False, default="USD")
-    price_per_kwh = Column(Numeric(6, 4), nullable=True, default=0.0000)      # e.g., $0.4300 / kWh
-    price_per_minute = Column(Numeric(6, 4), nullable=True, default=0.0000)   # e.g., $0.1500 / min
+    currency = Column(String(3), nullable=False, default="INR")
+    price_per_kwh = Column(Numeric(6, 4), nullable=True, default=0.0000)
+    price_per_minute = Column(Numeric(6, 4), nullable=True, default=0.0000)
     flat_fee = Column(Numeric(5, 2), nullable=True, default=0.00)             # session connection fee
     idle_fee_per_minute = Column(Numeric(5, 2), nullable=True, default=0.00)  # fee after battery completes charging
     rules = Column(JSON, nullable=True) # Extensible pricing rules (JSONB on PostgreSQL)
@@ -207,7 +227,7 @@ class ChargingConnectorModel(Base):
     pricing_id = Column(UUID(as_uuid=True), ForeignKey("pricing_policies.id", ondelete="SET NULL"), nullable=True, index=True)
     identifier = Column(String(50), nullable=False) # e.g. "Charger 1A", "Plug 2"
     connector_type = Column(
-        Enum("CCS1", "CCS2", "CHAdeMO", "NACS", "TYPE2", name="connector_type"),
+        Enum("CCS2", "TYPE2", "GB/T", "Bharat AC001", "Bharat DC001", name="connector_type"),
         nullable=False,
     )
     max_power_kw = Column(Numeric(5, 2), nullable=False) # Power capability (e.g. 150.00 kW, 350.00 kW)
