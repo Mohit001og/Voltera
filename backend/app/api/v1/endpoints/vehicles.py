@@ -12,6 +12,13 @@ from app.repositories.models import UserModel, VehicleModel
 router = APIRouter()
 
 
+def _normalize_connector_type(value: str) -> str:
+    normalized = value.strip().upper()
+    if normalized == "CHADEMO":
+        return "CHADEMO"
+    return normalized
+
+
 @router.post("", response_model=VehicleResponse, status_code=status.HTTP_201_CREATED)
 async def create_vehicle(
     vehicle_in: VehicleCreate,
@@ -36,7 +43,7 @@ async def create_vehicle(
         year=vehicle_in.year,
         battery_capacity_kwh=vehicle_in.battery_capacity_kwh,
         max_charge_power_kw=vehicle_in.max_charge_power_kw,
-        connector_type="CHAdeMO" if vehicle_in.connector_type.upper() == "CHADEMO" else vehicle_in.connector_type.upper(),
+        connector_type=_normalize_connector_type(vehicle_in.connector_type),
         vin=vehicle_in.vin,
         license_plate=vehicle_in.license_plate,
     )
@@ -129,7 +136,7 @@ async def update_vehicle(
     if vehicle_in.max_charge_power_kw is not None:
         vehicle.max_charge_power_kw = vehicle_in.max_charge_power_kw
     if vehicle_in.connector_type is not None:
-        vehicle.connector_type = "CHAdeMO" if vehicle_in.connector_type.upper() == "CHADEMO" else vehicle_in.connector_type.upper()
+        vehicle.connector_type = _normalize_connector_type(vehicle_in.connector_type)
     if vehicle_in.license_plate is not None:
         vehicle.license_plate = vehicle_in.license_plate
 

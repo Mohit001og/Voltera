@@ -1,4 +1,5 @@
 import logging
+import os
 import uuid
 from typing import Any
 
@@ -86,7 +87,7 @@ async def request_context_middleware(request: Request, call_next):
 async def on_startup():
     """Bootstrap schemas automatically on startup when falling back to SQLite."""
     from app.core.database import Base, engine
-    if engine.url.drivername.startswith("sqlite"):
+    if engine.url.drivername.startswith("sqlite") and not os.getenv("PYTEST_CURRENT_TEST"):
         logger.info("Local environment: bootstrapping SQLite tables and indices.")
         from sqlalchemy import event
         from sqlalchemy.schema import Table

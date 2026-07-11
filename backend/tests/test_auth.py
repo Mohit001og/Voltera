@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.core.security import verify_password
+from app.core.security import verify_password, hash_refresh_token
 from app.repositories.models import UserModel, RefreshTokenModel
 
 # Use standard pytest-asyncio marker for async database checks in tests
@@ -113,7 +113,9 @@ async def test_token_refresh(client: TestClient, db_session: AsyncSession) -> No
     refresh_token = tokens["refresh_token"]
     
     # Verify token exists in database
-    result = await db_session.execute(select(RefreshTokenModel).where(RefreshTokenModel.token == refresh_token))
+    result = await db_session.execute(
+        select(RefreshTokenModel).where(RefreshTokenModel.token == hash_refresh_token(refresh_token))
+    )
     db_token = result.scalars().first()
     assert db_token is not None
     assert db_token.is_revoked is False

@@ -1,6 +1,7 @@
 import os
 import logging
 from datetime import datetime, timezone
+from uuid import UUID
 from typing import Any, Dict, List, Optional
 import httpx
 from sqlalchemy import func

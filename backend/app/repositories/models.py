@@ -119,7 +119,7 @@ class VehicleModel(Base):
     battery_capacity_kwh = Column(Numeric(5, 2), nullable=False) # e.g. 999.99 kWh max
     max_charge_power_kw = Column(Numeric(5, 2), nullable=False)   # e.g. 350.00 kW max
     connector_type = Column(
-        Enum("CCS2", "TYPE2", "GB/T", "Bharat AC001", "Bharat DC001", name="connector_type"),
+        Enum("CCS1", "CCS2", "CHADEMO", "NACS", "TYPE2", name="connector_type"),
         nullable=False,
     )
     vin = Column(String(17), nullable=True, unique=True)
@@ -227,7 +227,7 @@ class ChargingConnectorModel(Base):
     pricing_id = Column(UUID(as_uuid=True), ForeignKey("pricing_policies.id", ondelete="SET NULL"), nullable=True, index=True)
     identifier = Column(String(50), nullable=False) # e.g. "Charger 1A", "Plug 2"
     connector_type = Column(
-        Enum("CCS2", "TYPE2", "GB/T", "Bharat AC001", "Bharat DC001", name="connector_type"),
+        Enum("CCS1", "CCS2", "CHADEMO", "NACS", "TYPE2", name="connector_type"),
         nullable=False,
     )
     max_power_kw = Column(Numeric(5, 2), nullable=False) # Power capability (e.g. 150.00 kW, 350.00 kW)
