@@ -209,15 +209,15 @@ export function LandingPage({ onLaunch }: { onLaunch: () => void }) {
       </div>
 
       {/* ─── Top Header Navigation ─────────────────────────────────────────── */}
-      <header className="relative z-50 border-b border-dark-800 bg-dark-950/40 backdrop-blur-xl shrink-0">
+      <header className="relative z-50 border-b border-white/8 bg-dark-950/55 backdrop-blur-2xl shrink-0">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-500 text-lg font-bold text-brand-950 shadow-lg shadow-brand-500/25">
               <Zap className="h-5 w-5 fill-brand-950 text-brand-950" />
             </div>
             <div>
-              <p className="text-sm font-extrabold tracking-[0.05em] uppercase text-white font-display">Voltera</p>
-              <p className="text-[10px] uppercase font-bold tracking-wider text-brand-400">Mobility Intelligence</p>
+              <p className="text-sm font-semibold tracking-[0.14em] uppercase text-white font-display">Voltera</p>
+              <p className="text-[10px] uppercase font-medium tracking-[0.28em] text-brand-400">Mobility Intelligence</p>
             </div>
           </div>
 
@@ -242,7 +242,7 @@ export function LandingPage({ onLaunch }: { onLaunch: () => void }) {
             <Badge className="mb-6 border-brand-500/30 bg-brand-500/10 text-brand-300 text-[10px] uppercase tracking-wider py-1 px-3">
               India's Premier EV Operating System
             </Badge>
-            <h1 className="text-4xl font-extrabold tracking-[-0.04em] text-white sm:text-6xl leading-[1.08] font-display">
+            <h1 className="max-w-xl text-4xl font-semibold tracking-[-0.05em] text-white sm:text-6xl leading-[1.06] font-display">
               The operating system for <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 via-electric-400 to-indigo-400">EV Ownership</span> in India.
             </h1>
             <p className="mt-6 text-base leading-relaxed text-dark-350 sm:text-lg">
@@ -285,8 +285,10 @@ export function LandingPage({ onLaunch }: { onLaunch: () => void }) {
                       setSelectedHighway(hw);
                       setRouteProgress(0);
                     }}
+                    type="button"
+                    aria-pressed={selectedHighway.id === hw.id}
                     className={cn(
-                      "py-1 px-3 text-[10px] font-bold rounded-xl transition whitespace-nowrap shrink-0",
+                      "min-h-11 py-1 px-3 text-[10px] font-bold rounded-xl transition-colors whitespace-nowrap shrink-0 motion-reduce:transition-none",
                       selectedHighway.id === hw.id
                         ? "bg-brand-500/15 text-brand-300 border border-brand-500/25"
                         : "text-dark-400 hover:bg-white/5"
@@ -376,8 +378,10 @@ export function LandingPage({ onLaunch }: { onLaunch: () => void }) {
                           <button
                             key={ev.model}
                             onClick={() => setSelectedEv(ev)}
+                            type="button"
+                            aria-pressed={selectedEv.model === ev.model}
                             className={cn(
-                              "p-1.5 rounded-lg border text-[10px] text-left transition",
+                              "min-h-11 p-1.5 rounded-lg border text-[10px] text-left transition-colors motion-reduce:transition-none",
                               selectedEv.model === ev.model
                                 ? "bg-brand-500/10 border-brand-500/40 text-brand-300 font-bold"
                                 : "bg-dark-950/60 border-white/5 text-dark-400 hover:border-white/10"
@@ -402,7 +406,8 @@ export function LandingPage({ onLaunch }: { onLaunch: () => void }) {
                         max="100"
                         value={socSlider}
                         onChange={(e) => setSocSlider(Number(e.target.value))}
-                        className="w-full accent-brand-500 bg-dark-950 h-1 rounded-lg outline-none cursor-pointer"
+                        aria-label="Target state of charge"
+                        className="w-full accent-brand-500 bg-dark-950 h-2 rounded-lg outline-none cursor-pointer"
                       />
                       <div className="flex justify-between text-[8px] text-dark-500 mt-1">
                         <span>50% (Eco Draw)</span>
@@ -476,7 +481,7 @@ export function LandingPage({ onLaunch }: { onLaunch: () => void }) {
 
       {/* ─── Step Flow Walkthrough ─────────────────────────────────────────── */}
       <section className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-[32px] border border-dark-800 bg-dark-900/50 p-8 lg:p-12 backdrop-blur">
+        <div className="rounded-[32px] border border-white/8 bg-dark-900/50 p-8 lg:p-12 backdrop-blur-2xl shadow-[0_20px_80px_rgba(0,0,0,0.2)]">
           <div className="max-w-2xl text-left">
             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-brand-400">Driver Experience Flow</p>
             <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
@@ -485,11 +490,11 @@ export function LandingPage({ onLaunch }: { onLaunch: () => void }) {
           </div>
           <div className="mt-12 grid gap-6 lg:grid-cols-3">
             {steps.map((step, index) => (
-              <div key={step} className="rounded-[24px] border border-dark-800 bg-dark-950/60 p-6 flex flex-col justify-between min-h-[160px]">
+              <div key={step} className="rounded-[24px] border border-white/8 bg-dark-950/60 p-6 flex flex-col justify-between min-h-[160px] shadow-[0_12px_30px_rgba(0,0,0,0.14)]">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-500/12 text-xs font-bold text-brand-300 border border-brand-500/20">
                   0{index + 1}
                 </div>
-                <p className="mt-4 text-sm text-dark-350 leading-relaxed">{step}</p>
+                <p className="mt-4 text-sm text-dark-350 leading-7">{step}</p>
               </div>
             ))}
           </div>
@@ -500,23 +505,26 @@ export function LandingPage({ onLaunch }: { onLaunch: () => void }) {
       <section className="relative z-10 mx-auto max-w-5xl px-4 py-16 sm:px-6">
         <div className="text-center mb-12">
           <Badge variant="muted" className="mb-4">Common Questions</Badge>
-          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          <h2 className="text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">
             Everything you need to know.
           </h2>
         </div>
 
         <div className="space-y-3">
           {faqs.map((faq, index) => (
-            <div key={faq.question} className="rounded-2xl border border-dark-800 bg-dark-900/40 backdrop-blur overflow-hidden transition hover:border-dark-700">
-              <button 
-                className="flex w-full items-center justify-between text-left px-5 py-4 font-bold text-white text-sm" 
+            <div key={faq.question} className="rounded-2xl border border-white/8 bg-dark-900/40 backdrop-blur overflow-hidden transition-colors hover:border-white/12">
+                <button 
+                type="button"
+                className="flex w-full min-h-11 items-center justify-between px-5 py-4 text-left font-semibold text-white text-sm focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-background" 
                 onClick={() => setActiveFaq(activeFaq === index ? null : index)}
+                aria-expanded={activeFaq === index}
+                aria-controls={`faq-panel-${index}`}
               >
                 <span>{faq.question}</span>
                 <ChevronRight className={cn('h-4 w-4 transition text-dark-500', activeFaq === index && 'rotate-90 text-brand-400')} />
               </button>
               {activeFaq === index ? (
-                <div className="px-5 pb-5 pt-1 text-xs leading-relaxed text-dark-400 border-t border-dark-800/50 bg-dark-950/20">
+                <div id={`faq-panel-${index}`} className="px-5 pb-5 pt-1 text-xs leading-7 text-dark-400 border-t border-white/6 bg-dark-950/20">
                   {faq.answer}
                 </div>
               ) : null}

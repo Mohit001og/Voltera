@@ -23,13 +23,14 @@ import { ErrorBoundary, AppShell } from '@/components/layout';
 import { LandingPage } from '@/components/marketing/LandingPage';
 import AuthPages from '@/features/auth/AuthPages';
 
-import ChargingDashboard from '@/features/dashboard/ChargingDashboard';
 import type { DashboardNavTarget } from '@/features/dashboard/ChargingDashboard';
-import ExplorePage from '@/features/explore/ExplorePage';
-import VehicleGarage from '@/features/garage/VehicleGarage';
-import TripPlanner from '@/features/trips/TripPlanner';
-import CommunityCharging from '@/features/community/CommunityCharging';
-import ProfilePage from '@/features/profile/ProfilePage';
+
+const ChargingDashboard = React.lazy(() => import('@/features/dashboard/ChargingDashboard'));
+const ExplorePage = React.lazy(() => import('@/features/explore/ExplorePage'));
+const VehicleGarage = React.lazy(() => import('@/features/garage/VehicleGarage'));
+const TripPlanner = React.lazy(() => import('@/features/trips/TripPlanner'));
+const CommunityCharging = React.lazy(() => import('@/features/community/CommunityCharging'));
+const ProfilePage = React.lazy(() => import('@/features/profile/ProfilePage'));
 
 // ─── Tab metadata ──────────────────────────────────────────────────────────
 
@@ -71,15 +72,14 @@ function AuthenticatedApp() {
       case 'overview':   return (
         <ChargingDashboard
           onNavigate={(target: DashboardNavTarget) => {
-            // Map dashboard nav targets to app tabs
-            const tabMap: Record<DashboardNavTarget, string> = {
-              garage:    'garage',
-              explore:   'explore',
-              trips:     'trips',
+            const navMap: Record<DashboardNavTarget, string> = {
+              garage: 'garage',
+              explore: 'explore',
+              trips: 'trips',
               community: 'community',
-              auth:      'overview', // auth is handled by AuthProvider logout
+              auth: 'overview',
             };
-            setActiveTab(tabMap[target] ?? 'overview');
+            setActiveTab(navMap[target] ?? 'overview');
           }}
         />
       );
@@ -99,7 +99,9 @@ function AuthenticatedApp() {
       title={meta.title}
       subtitle={meta.subtitle}
     >
-      {renderTab()}
+      <React.Suspense fallback={<div className="p-6 text-sm text-foreground-muted">Loading workspace…</div>}>
+        {renderTab()}
+      </React.Suspense>
     </AppShell>
   );
 }
@@ -152,10 +154,12 @@ export default function App() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <AppGate />
-      </AuthProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <AppGate />
+        </AuthProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

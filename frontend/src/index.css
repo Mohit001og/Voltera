@@ -30,10 +30,30 @@
     background-color: rgb(var(--background));
     color: rgb(var(--foreground));
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+    background-image:
+      radial-gradient(circle at top left, rgba(52, 168, 140, 0.12), transparent 28%),
+      radial-gradient(circle at top right, rgba(16, 133, 235, 0.12), transparent 24%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 26%);
+    background-attachment: fixed;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(110 231 183);
+    outline-offset: 2px;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Outfit', sans-serif;
+  }
+
+  ::selection {
+    background: rgba(52, 168, 140, 0.3);
+    color: rgb(255 255 255);
   }
 }
 
@@ -52,7 +72,7 @@
 
 /* Glass panel classes */
 .glass-panel {
-  background: rgba(21, 26, 35, 0.72);
+  background: rgba(21, 26, 35, 0.76);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -189,6 +209,10 @@
   animation: fadeIn 0.3s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
 }
 
+.animate-fadeInSlow {
+  animation: fadeIn 0.45s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
+}
+
 .animate-scaleUp {
   animation: scaleUp 0.25s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
 }
@@ -206,6 +230,18 @@
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.02) 25%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0.02) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.8s infinite linear;
+}
+
+.surface-grid {
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.premium-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
 
 .animate-batteryPulse {
@@ -257,4 +293,29 @@ button:disabled {
 
 .search-palette {
   animation: searchSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .glass-card:hover,
+  button:active,
+  a:active,
+  .btn-hover-glow:hover:not(:disabled) {
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .surface-grid {
+    background-image: none;
+  }
 }

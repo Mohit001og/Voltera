@@ -25,7 +25,7 @@ const SEARCH_LIMIT = 100;
 /** Pre-populated suggestions shown when input is empty. */
 export const SUGGESTIONS = {
   cities: ['Bengaluru', 'Mumbai', 'Delhi', 'Chennai', 'Hyderabad', 'Pune', 'Kochi', 'Ahmedabad'],
-  networks: ['Tata Power', 'ChargeZone', 'Statiq', 'Jio-bp Pulse', 'Shell Recharge', 'Bolt.Earth', 'Zeon', 'Kazam'],
+  networks: ['Tata Power EZ Charge', 'ChargeZone', 'Statiq', 'Jio-bp Pulse', 'Bolt.Earth', 'Zeon', 'Kazam'],
 };
 
 // ─── Types ───────────────────────────────────────────────────────────────────

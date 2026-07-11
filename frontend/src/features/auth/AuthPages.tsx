@@ -116,7 +116,7 @@ function LoginForm({ onSwitchToRegister }: { onSwitchToRegister: () => void }) {
               type="email"
               autoComplete="email"
               className="pl-11"
-              placeholder="you@example.com"
+              placeholder="arjun.sharma@voltera.in"
               {...register('email')}
             />
           </div>
@@ -138,10 +138,10 @@ function LoginForm({ onSwitchToRegister }: { onSwitchToRegister: () => void }) {
               placeholder="••••••••"
               {...register('password')}
             />
-            <button
+          <button
               type="button"
               onClick={() => setShowPw((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
+              className="absolute right-3 top-1/2 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-xl text-foreground-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               aria-label={showPw ? 'Hide password' : 'Show password'}
             >
               {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -165,7 +165,7 @@ function LoginForm({ onSwitchToRegister }: { onSwitchToRegister: () => void }) {
           <button
             type="button"
             onClick={onSwitchToRegister}
-            className="font-semibold text-brand-300 hover:text-brand-200 underline underline-offset-2"
+            className="min-h-11 rounded-lg px-2 font-semibold text-brand-300 underline underline-offset-2 hover:text-brand-200 focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             Create one
           </button>
@@ -247,7 +247,7 @@ function RegisterForm({
             id="reg-email"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder="arjun.sharma@voltera.in"
             {...register('email')}
           />
           <FieldError message={errors.email?.message} />
@@ -267,10 +267,10 @@ function RegisterForm({
               placeholder="Min. 8 characters"
               {...register('password')}
             />
-            <button
+          <button
               type="button"
               onClick={() => setShowPw((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
+              className="absolute right-3 top-1/2 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-xl text-foreground-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               aria-label={showPw ? 'Hide password' : 'Show password'}
             >
               {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -309,7 +309,7 @@ function RegisterForm({
           <button
             type="button"
             onClick={onSwitchToLogin}
-            className="font-semibold text-brand-300 hover:text-brand-200 underline underline-offset-2"
+            className="min-h-11 rounded-lg px-2 font-semibold text-brand-300 underline underline-offset-2 hover:text-brand-200 focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             Sign in
           </button>

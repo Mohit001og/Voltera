@@ -384,7 +384,7 @@ export default function VehicleGarage() {
         <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
           {/* Left Side: Filtering controls and List */}
           <div className="space-y-4">
-          <div className="flex flex-col gap-3 rounded-[24px] border border-white/10 bg-background-elevated/60 p-4">
+            <div className="flex flex-col gap-3 rounded-[24px] border border-white/10 bg-background-elevated/60 p-4">
             {/* Search Input */}
             <div className="relative">
               <Search className="absolute left-3.5 top-3 h-4 w-4 text-foreground-soft" />
@@ -421,7 +421,7 @@ export default function VehicleGarage() {
               })}
             </div>
           </div>
-
+        </div>
           {/* List display */}
           <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1">
             {filteredVehicles.length === 0 ? (
@@ -476,8 +476,8 @@ export default function VehicleGarage() {
 
         {/* Right Side: Active Premium vehicle card */}
         <div className="space-y-6">
-          {selectedVehicle && (
-            <>
+          {selectedVehicle ? (
+            <div className="space-y-6">
               {/* Premium Card Diagnostics */}
               <Card className="overflow-hidden border-brand-500/20 bg-background-elevated/80 shadow-xl">
                 <CardHeader className="flex flex-row items-start justify-between pb-3">
@@ -691,8 +691,8 @@ export default function VehicleGarage() {
                   </CardContent>
                 </Card>
               </div>
-            </>
-          )}
+            </div>
+          ) : null}
         </div>
       )}
 

@@ -273,7 +273,9 @@ export default function Map({
               <button
                 key={item.id}
                 onClick={() => toggleFilter(item.id)}
-                className={`py-1 px-2 text-[10px] font-bold rounded-lg border text-left transition ${
+                type="button"
+                aria-pressed={activeFilters[item.id]}
+                className={`min-h-11 py-1 px-2 text-[10px] font-bold rounded-lg border text-left transition-colors motion-reduce:transition-none ${
                   activeFilters[item.id]
                     ? 'border-brand-500/30 bg-brand-500/10 text-brand-300'
                     : 'border-white/5 bg-white/3 text-foreground-soft hover:bg-white/6'
@@ -391,7 +393,9 @@ export default function Map({
       <div className="absolute bottom-6 right-6 z-[1000] flex flex-col gap-3">
         <button
           onClick={findMyLocation}
-          className="bg-brand-500 hover:bg-brand-400 text-dark-950 p-3.5 rounded-2xl shadow-xl shadow-brand-500/25 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95"
+          type="button"
+          aria-label="Find my location"
+          className="bg-brand-500 hover:bg-brand-400 text-dark-950 min-h-11 min-w-11 p-3.5 rounded-2xl shadow-xl shadow-brand-500/25 flex items-center justify-center transition-colors duration-200 motion-reduce:transition-none hover:scale-105 active:scale-95"
           title="Find My Location"
         >
           <Navigation className="w-5 h-5 fill-dark-950 rotate-45" />

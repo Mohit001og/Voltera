@@ -1446,9 +1446,8 @@ export default function TripPlanner() {
 
           </div>
 
-        </div>
-      )}
-      )}
-    </div>
+         </div>
+       )}
+     </div>
   );
 }

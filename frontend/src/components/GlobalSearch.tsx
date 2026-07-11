@@ -61,6 +61,7 @@ export default function GlobalSearch({ onSelectStation, onNavigate }: GlobalSear
   } = useGlobalSearch();
 
   const listRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   // ── Global keyboard shortcut: Ctrl+K / ⌘K ─────────────────────────────
 
@@ -85,6 +86,15 @@ export default function GlobalSearch({ onSelectStation, onNavigate }: GlobalSear
       return () => clearTimeout(t);
     }
   }, [isOpen, inputRef]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [isOpen, close]);
 
   // ── Scroll active item into view ───────────────────────────────────────
 
@@ -155,7 +165,7 @@ export default function GlobalSearch({ onSelectStation, onNavigate }: GlobalSear
       <button
         id="global-search-trigger"
         onClick={open}
-        className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-foreground-soft hover:border-brand-500/30 hover:bg-white/8 transition-all duration-200"
+        className="flex min-h-11 items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-foreground-soft hover:border-brand-500/30 hover:bg-white/8 transition-colors duration-200 motion-reduce:transition-none"
         aria-label="Search"
       >
         <Search className="h-3.5 w-3.5" />
@@ -191,13 +201,16 @@ export default function GlobalSearch({ onSelectStation, onNavigate }: GlobalSear
 
       {/* Palette */}
       <div
+        ref={dialogRef}
         className="search-palette fixed inset-x-4 top-[12vh] z-[2001] mx-auto max-w-xl rounded-[24px] border border-white/10 bg-dark-950/95 shadow-2xl shadow-black/40 backdrop-blur-xl overflow-hidden"
         role="dialog"
-        aria-label="Global search"
+        aria-modal="true"
+        aria-labelledby="global-search-title"
       >
         {/* ── Search input ──────────────────────────────────────────── */}
         <div className="flex items-center gap-3 border-b border-white/8 px-5 py-4">
           <Search className="h-5 w-5 shrink-0 text-brand-300" />
+          <span id="global-search-title" className="sr-only">Global search</span>
           <input
             ref={inputRef}
             id="global-search-input"
@@ -216,7 +229,7 @@ export default function GlobalSearch({ onSelectStation, onNavigate }: GlobalSear
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="rounded-lg p-1 text-dark-500 hover:text-white hover:bg-white/8 transition"
+              className="min-h-11 min-w-11 rounded-lg p-1 text-dark-500 hover:text-white hover:bg-white/8 transition-colors motion-reduce:transition-none"
               aria-label="Clear search"
             >
               <X className="h-3.5 w-3.5" />
@@ -224,7 +237,7 @@ export default function GlobalSearch({ onSelectStation, onNavigate }: GlobalSear
           )}
           <button
             onClick={close}
-            className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-semibold text-dark-400 hover:text-white transition"
+            className="min-h-11 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-semibold text-dark-400 hover:text-white transition-colors motion-reduce:transition-none"
           >
             ESC
           </button>
