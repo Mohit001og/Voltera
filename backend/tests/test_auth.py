@@ -3,8 +3,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.core.security import verify_password, hash_refresh_token
-from app.repositories.models import UserModel, RefreshTokenModel
+from app.core.security import verify_password, hash_refresh_token, hash_token
+from app.repositories.models import UserModel, RefreshTokenModel, SecurityTokenModel
 
 # Use standard pytest-asyncio marker for async database checks in tests
 pytestmark = pytest.mark.asyncio
@@ -133,7 +133,7 @@ async def test_token_refresh(client: TestClient, db_session: AsyncSession) -> No
 
 
 async def test_email_verification(client: TestClient, db_session: AsyncSession) -> None:
-    """Test using mock verification token updates user's is_verified flag."""
+    """Test email verification succeeds only with the issued token."""
     email = "verify_me@voltera.com"
     reg_res = client.post("/api/v1/auth/register", json={
         "email": email,
@@ -141,8 +141,15 @@ async def test_email_verification(client: TestClient, db_session: AsyncSession) 
     })
     user_id = reg_res.json()["id"]
     
-    mock_token = f"verify_{user_id}_12345678"
-    verify_res = client.post(f"/api/v1/auth/verify-email?token={mock_token}")
+    token_result = await db_session.execute(
+        select(SecurityTokenModel).where(SecurityTokenModel.user_id == user_id)
+    )
+    security_token = token_result.scalars().first()
+    assert security_token is not None
+    issued_token = "test-verification-token"
+    assert security_token.token_hash == hash_token(issued_token)
+
+    verify_res = client.post(f"/api/v1/auth/verify-email?token={issued_token}")
     assert verify_res.status_code == 200
     assert verify_res.json()["detail"] == "Email verification successful"
     
@@ -150,3 +157,16 @@ async def test_email_verification(client: TestClient, db_session: AsyncSession) 
     result = await db_session.execute(select(UserModel).where(UserModel.id == user_id))
     db_user = result.scalars().first()
     assert db_user.is_verified is True
+
+
+async def test_email_verification_rejects_wrong_token(client: TestClient) -> None:
+    email = "verify_wrong_token@voltera.com"
+    reg_res = client.post("/api/v1/auth/register", json={
+        "email": email,
+        "password": "testpassword"
+    })
+    assert reg_res.status_code == 201
+
+    verify_res = client.post("/api/v1/auth/verify-email?token=incorrect-token")
+    assert verify_res.status_code == 400
+    assert verify_res.json()["detail"] == "Invalid or expired verification token"

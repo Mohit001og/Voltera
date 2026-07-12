@@ -14,25 +14,9 @@ from app.repositories.models import (
     ChargingConnectorModel,
 )
 
-# Setup dedicated logger for Ingestion failures & statistics
 logger = logging.getLogger("ingestion")
 logger.setLevel(logging.INFO)
-
-# Prevent duplicate handlers if log is run multiple times
-if not logger.handlers:
-    # Logger to file
-    file_handler = logging.FileHandler("ingestion.log")
-    file_handler.setFormatter(
-        logging.Formatter("%(asctime)s [%(levelname)s] Ingestion: %(message)s")
-    )
-    logger.addHandler(file_handler)
-    
-    # Logger to console
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(
-        logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
-    )
-    logger.addHandler(console_handler)
+logger.propagate = True
 
 
 class OpenChargeMapIngestor:

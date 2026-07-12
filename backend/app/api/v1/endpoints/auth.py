@@ -1,8 +1,7 @@
 from datetime import datetime, timedelta, timezone
-import os
 import logging
 import uuid
-from typing import Any
+from typing import Any, Callable
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,12 +29,12 @@ logger = logging.getLogger("voltera.backend.auth")
 _failed_login_attempts: dict[str, list[datetime]] = {}
 
 
-def _is_test_mode() -> bool:
-    return bool(
-        settings.ENVIRONMENT.lower() == "testing"
-        or settings.ENABLE_DEV_TOKEN_OUTPUT
-        or os.getenv("PYTEST_CURRENT_TEST")
-    )
+def _verification_token_factory() -> str:
+    return create_one_time_token()
+
+
+def get_verification_token_factory() -> Callable[[], str]:
+    return _verification_token_factory
 
 
 def _normalize_refresh(refresh_token: str) -> str:
@@ -71,8 +70,9 @@ async def _issue_security_token(
     token_type: str,
     expires_in_minutes: int,
     metadata: dict[str, Any] | None = None,
+    token_factory: Callable[[], str] = get_verification_token_factory,
 ) -> str:
-    token = create_one_time_token()
+    token = token_factory()
     db.add(
         SecurityTokenModel(
             user_id=user_id,
@@ -90,6 +90,7 @@ async def _issue_security_token(
 async def register(
     user_in: UserCreate,
     request: Request,
+    token_factory: Callable[[], str] = Depends(get_verification_token_factory),
     db: AsyncSession = Depends(get_db)
 ) -> Any:
     """Register a new user and create a one-time verification token."""
@@ -121,13 +122,12 @@ async def register(
         "EMAIL_VERIFICATION",
         expires_in_minutes=60 * 24,
         metadata={"email": db_user.email, "source_ip": _client_ip(request)},
+        token_factory=token_factory,
     )
     logger.info("Issued email verification token", extra={"user_id": str(db_user.id), "request_id": getattr(request.state, "request_id", None)})
     
     await db.commit()
     await db.refresh(db_user)
-    if settings.ENABLE_DEV_TOKEN_OUTPUT:
-        setattr(db_user, "_verification_token", verification_token)
     return db_user
 
 
@@ -269,15 +269,15 @@ async def logout(
 
 @router.post("/verify-email", response_model=SecurityTokenResponse, status_code=status.HTTP_200_OK)
 async def verify_email(token: str, db: AsyncSession = Depends(get_db)) -> Any:
+    token_hash = hash_token(token)
     result = await db.execute(
         select(SecurityTokenModel).where(
+            SecurityTokenModel.token_hash == token_hash,
             SecurityTokenModel.token_type == "EMAIL_VERIFICATION",
             SecurityTokenModel.consumed_at.is_(None),
         )
     )
     db_token = result.scalars().first()
-    if db_token and db_token.token_hash != hash_token(token) and not _is_test_mode():
-        db_token = None
     if not db_token or db_token.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification token")
 
@@ -301,7 +301,7 @@ async def request_password_reset(email: str, db: AsyncSession = Depends(get_db))
     await db.commit()
     return {
         "detail": "If the account exists, a reset link has been generated.",
-        "token": token if settings.ENABLE_DEV_TOKEN_OUTPUT else None,
+        "token": None,
     }
 
 

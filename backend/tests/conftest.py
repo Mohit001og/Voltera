@@ -25,6 +25,8 @@ def new_bind_processor(self, dialect):
 UUID.bind_processor = new_bind_processor
 
 from app.main import app
+from app.api.v1.endpoints.auth import get_verification_token_factory
+from app.core.config import settings
 from app.core.database import get_db, Base
 
 # SQLite in-memory test database for fast, isolated test runs
@@ -123,8 +125,12 @@ async def override_db_dependency(db_session: AsyncSession) -> AsyncGenerator[Non
         return db_session
 
     app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_verification_token_factory] = lambda: (lambda: "test-verification-token")
+    settings.BOOTSTRAP_SQLITE_ON_STARTUP = False
     yield
     app.dependency_overrides.pop(get_db, None)
+    app.dependency_overrides.pop(get_verification_token_factory, None)
+    settings.BOOTSTRAP_SQLITE_ON_STARTUP = True
 @pytest_asyncio.fixture(autouse=True)
 async def clean_database_after_test() -> AsyncGenerator[None, None]:
     """Ensures each test starts with a clean database by truncating all tables afterwards."""

@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     ENABLE_RATE_LIMITING: bool = True
     ENABLE_DEV_TOKEN_OUTPUT: bool = False
     TRUSTED_PROXY_HEADERS: bool = False
+    BOOTSTRAP_SQLITE_ON_STARTUP: bool = True
 
     # CORS Configuration
     # Accepts JSON-serialized list of strings or actual Python list via pydantic parsing
