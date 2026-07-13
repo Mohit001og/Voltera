@@ -11,7 +11,7 @@
  */
 
 import * as React from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutGrid,
   CarFront,
@@ -28,28 +28,32 @@ import {
   ShieldCheck,
   History,
   BatteryCharging,
+  MapPin,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
 const navItems = [
-  { label: 'Dashboard',        icon: LayoutGrid,      to: '/dashboard' },
-  { label: 'My Garage',        icon: CarFront,        to: '/garage' },
-  { label: 'Trip History',     icon: Route,           to: '/trips' },
+  { label: 'Dashboard',        icon: LayoutGrid,      to: '/dashboard', navId: 'nav-overview' },
+  { label: 'Explore Map',      icon: MapPin,          to: '/explore', navId: 'nav-explore' },
+  { label: 'My Garage',        icon: CarFront,        to: '/garage', navId: 'nav-garage' },
+  { label: 'Trip History',     icon: Route,           to: '/trips', navId: 'nav-trips' },
   { label: 'Charging History', icon: History,         to: '/charging-history' },
   { label: 'Charging Session', icon: BatteryCharging, to: '/charging-session' },
   { label: 'Wallet',           icon: Wallet,          to: '/wallet' },
-  { label: 'Community',        icon: Building2,       to: '/community' },
+  { label: 'Community',        icon: Building2,       to: '/community', navId: 'nav-community' },
   { label: 'Notifications',    icon: Bell,            to: '/notifications' },
-  { label: 'Profile',          icon: User,            to: '/profile' },
+  { label: 'Profile',          icon: User,            to: '/profile', navId: 'nav-profile' },
   { label: 'Settings',         icon: Settings,        to: '/settings' },
 ];
+
 
 const mobileItems = navItems.slice(0, 5); // show first 5 in mobile bar
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [theme, setTheme] = React.useState<'dark' | 'light'>('dark');
 
   React.useEffect(() => {
@@ -167,7 +171,7 @@ export default function AppLayout() {
                   )}
                 </div>
                 <button
-                  id="layout-logout-btn"
+                  id="logout-button"
                   onClick={handleLogout}
                   className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors hover:bg-red-500/10"
                   style={{ color: 'var(--ev-text-muted)' }}
@@ -187,7 +191,7 @@ export default function AppLayout() {
 
         {/* Left sidebar */}
         <aside
-          className="hidden w-60 shrink-0 lg:flex flex-col gap-1 rounded-2xl p-3 self-start sticky top-[88px]"
+          className="hidden w-60 shrink-0 lg:block lg:flex flex-col gap-1 rounded-2xl p-3 self-start sticky top-[88px]"
           style={{
             background: 'rgba(26,28,30,0.55)',
             backdropFilter: 'blur(20px)',
@@ -196,10 +200,11 @@ export default function AppLayout() {
           }}
         >
           <nav aria-label="Main navigation">
-            {navItems.map(({ label, icon: Icon, to }) => (
+            {navItems.map(({ label, icon: Icon, to, navId }) => (
               <NavLink
                 key={to}
                 to={to}
+                id={navId}
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all',
@@ -278,19 +283,23 @@ export default function AppLayout() {
         aria-label="Mobile navigation"
       >
         <div className="flex items-center justify-around px-2 py-2">
-          {mobileItems.map(({ label, icon: Icon, to }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className="flex flex-col items-center gap-1 rounded-xl px-3 py-2 text-[10px] font-semibold transition-colors"
-              style={({ isActive }) => ({
-                color: isActive ? 'var(--ev-primary)' : 'var(--ev-text-muted)',
-              })}
-            >
-              <Icon className="h-5 w-5" />
-              <span>{label.split(' ')[0]}</span>
-            </NavLink>
-          ))}
+          {mobileItems.map(({ label, icon: Icon, to }) => {
+            const isActive = location.pathname === to;
+            return (
+              <button
+                key={to}
+                type="button"
+                onClick={() => navigate(to)}
+                className="flex flex-col items-center gap-1 rounded-xl px-3 py-2 text-[10px] font-semibold transition-colors"
+                style={{
+                  color: isActive ? 'var(--ev-primary)' : 'var(--ev-text-muted)',
+                }}
+              >
+                <Icon className="h-5 w-5" />
+                <span>{label.split(' ')[0]}</span>
+              </button>
+            );
+          })}
         </div>
       </nav>
     </div>

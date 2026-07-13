@@ -112,12 +112,14 @@ export default function Register() {
             <MailCheck className="h-8 w-8" style={{ color: 'var(--ev-primary)' }} />
           </div>
           <h2 className="font-inter font-semibold text-2xl mb-2" style={{ color: 'var(--ev-text)' }}>
-            Check your inbox
+            Check your email
           </h2>
           <p className="text-sm leading-7 mb-6" style={{ color: 'var(--ev-text-muted)' }}>
             We've sent a verification link to your email. Click it to activate your account, then sign in.
           </p>
           <Link
+            id="verify-continue"
+            role="button"
             to="/login"
             className="ev-btn-primary inline-flex items-center gap-2 px-6 py-3 text-sm"
           >
@@ -269,7 +271,7 @@ export default function Register() {
 
           <p className="text-center text-sm" style={{ color: 'var(--ev-text-muted)' }}>
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold underline underline-offset-2" style={{ color: 'var(--ev-primary)' }}>
+            <Link to="/login" role="button" className="font-semibold underline underline-offset-2" style={{ color: 'var(--ev-primary)' }}>
               Sign in
             </Link>
           </p>

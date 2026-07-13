@@ -44,6 +44,10 @@ const TripHistoryPage    = React.lazy(() => import('@/pages/TripHistory'));
 const ChargingHistoryPage= React.lazy(() => import('@/pages/ChargingHistory'));
 const CommunityPage      = React.lazy(() => import('@/pages/Community'));
 
+// Legacy/Real discovery features kept as-is
+const ExplorePage        = React.lazy(() => import('@/features/explore/ExplorePage'));
+const StationDetailsPage = React.lazy(() => import('@/features/station/StationDetailsPage'));
+
 // ─── Protected route wrapper ───────────────────────────────────────────────
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -90,6 +94,8 @@ export default function App() {
                 }
               >
                 <Route path="/dashboard"        element={<DashboardPage />} />
+                <Route path="/explore"          element={<ExplorePage />} />
+                <Route path="/station/:id"      element={<StationDetailsPage />} />
                 <Route path="/garage"           element={<GaragePage />} />
                 <Route path="/profile"          element={<ProfilePageNew />} />
                 <Route path="/notifications"    element={<NotificationsPage />} />
@@ -100,6 +106,7 @@ export default function App() {
                 <Route path="/charging-history" element={<ChargingHistoryPage />} />
                 <Route path="/community"        element={<CommunityPage />} />
               </Route>
+
 
 
               {/* Catch-all */}

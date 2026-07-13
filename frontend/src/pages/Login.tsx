@@ -206,6 +206,7 @@ export default function Login() {
               Don't have an account?{' '}
               <Link
                 to="/register"
+                role="button"
                 className="font-semibold underline underline-offset-2"
                 style={{ color: 'var(--ev-primary)' }}
               >

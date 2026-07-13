@@ -3,40 +3,57 @@
  * Route: /dashboard
  * Stitch source: "Homepage — Voltera" & "Intelligent Dashboard"
  *
- * Renders the flagship Voltera home experience, linking to all sub-pages
- * and aggregating real-time telemetry, charging status, and fleet metrics.
+ * Merges premium Voltera Kinetic Dashboard UI with live useVehicles hooks.
  */
 
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Zap,
   CarFront,
   Route,
   Wallet,
   Building2,
   Bell,
   ArrowRight,
-  TrendingUp,
-  BatteryCharging,
-  History,
-  ShieldCheck,
-  MapPin,
-  Clock,
+  Zap,
+  Loader2
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useVehicles } from '@/hooks/useVehicles';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { data: dbVehicles = [], isLoading } = useVehicles();
 
   const displayName = user
     ? [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email.split('@')[0]
     : 'Voltera Driver';
 
-  // Sample fleet/trip stats
+  // Process vehicles to add mock UI characteristics for display
+  const vehicles = React.useMemo(() => {
+    return dbVehicles.map((dbV, index) => {
+      const batteryPct = (parseInt(dbV.id.slice(0, 2), 16) % 40) + 50; // mock SoC
+      const status: 'charging' | 'idle' | 'driving' =
+        index === 0 ? 'charging' : index === 1 ? 'driving' : 'idle';
+      const rangeKm = Math.round(dbV.battery_capacity_kwh * 7.5 * (batteryPct / 100));
+      return {
+        ...dbV,
+        batteryPct,
+        status,
+        rangeKm,
+      };
+    });
+  }, [dbVehicles]);
+
+  // Aggregate stats
   const stats = [
-    { label: 'Fleet Status', value: '2 EVs Active', sub: 'Nexon EV & Ather 450X', color: 'var(--ev-primary)' },
+    {
+      label: 'Fleet Status',
+      value: vehicles.length > 0 ? `${vehicles.length} EVs Sync'd` : 'No EVs Sync\'d',
+      sub: vehicles.length > 0 ? vehicles.map(v => v.model).join(' & ') : 'Register in My Garage',
+      color: 'var(--ev-primary)'
+    },
     { label: 'Wallet Balance', value: '₹1,240.50', sub: 'Auto-debit enabled', color: 'var(--ev-lime)' },
     { label: 'CO₂ Saved Today', value: '18.4 kg', sub: 'Equivalent to 3 trees', color: 'var(--ev-lime)' },
     { label: 'Next Booked Slot', value: '6:00 PM', sub: 'Prestige Bay A-1', color: 'var(--ev-primary)' },
@@ -44,12 +61,14 @@ export default function Dashboard() {
 
   // Quick navigation items
   const quickNavs = [
-    { label: 'My Garage', desc: 'Manage your EV fleet & telemetry', path: '/garage', icon: CarFront, color: '#00f0ff' },
-    { label: 'Trip History', desc: 'Review routes & efficiency logs', path: '/trips', icon: Route, color: '#c3f400' },
-    { label: 'Charging History', desc: 'Analyze past session invoices', path: '/charging-history', icon: History, color: '#ffffff' },
-    { label: 'Wallet & Payments', desc: 'Top up & set payment modes', path: '/wallet', icon: Wallet, color: '#c3f400' },
-    { label: 'Community Slots', desc: 'Book society chargers & slots', path: '/community', icon: Building2, color: '#00f0ff' },
+    { label: 'Explore Map', desc: 'Find live charging points', path: '/explore', icon: Zap, color: '#00f0ff' },
+    { label: 'My Garage', desc: 'Manage your EV fleet spec', path: '/garage', icon: CarFront, color: '#c3f400' },
+    { label: 'Trip Planner', desc: 'Compute physics corridor routes', path: '/trips', icon: Route, color: '#ffffff' },
+    { label: 'Wallet & Payments', desc: 'Top up & transaction invoices', path: '/wallet', icon: Wallet, color: '#c3f400' },
+    { label: 'Community slots', desc: 'Society charger reservations', path: '/community', icon: Building2, color: '#00f0ff' },
   ];
+
+  const firstChargingVehicle = vehicles.find(v => v.status === 'charging');
 
   return (
     <div className="space-y-8">
@@ -66,23 +85,25 @@ export default function Dashboard() {
         </div>
 
         {/* Mini active status */}
-        <button
-          onClick={() => navigate('/charging-session')}
-          className="ev-glass px-5 py-3 text-left flex items-center gap-4 transition-all hover:border-ev-primary/30"
-          style={{ borderColor: 'rgba(0,240,255,0.20)', background: 'rgba(0,240,255,0.03)' }}
-        >
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-ev-primary opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-ev-primary"></span>
-          </span>
-          <div>
-            <p className="text-xs font-bold font-inter leading-none text-white">Active Session Detected</p>
-            <p className="text-[10px] ev-label-caps mt-1" style={{ color: 'var(--ev-primary)' }}>
-              Nexon EV Charging · 78% SoC
-            </p>
-          </div>
-          <ArrowRight className="h-4 w-4 ml-2" style={{ color: 'var(--ev-primary)' }} />
-        </button>
+        {firstChargingVehicle && (
+          <button
+            onClick={() => navigate('/charging-session')}
+            className="ev-glass px-5 py-3 text-left flex items-center gap-4 transition-all hover:border-ev-primary/30 animate-fadeIn"
+            style={{ borderColor: 'rgba(0,240,255,0.20)', background: 'rgba(0,240,255,0.03)' }}
+          >
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-ev-primary opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-ev-primary"></span>
+            </span>
+            <div>
+              <p className="text-xs font-bold font-inter leading-none text-white">Active Session Detected</p>
+              <p className="text-[10px] ev-label-caps mt-1" style={{ color: 'var(--ev-primary)' }}>
+                {firstChargingVehicle.make} {firstChargingVehicle.model} · {firstChargingVehicle.batteryPct}% SoC
+              </p>
+            </div>
+            <ArrowRight className="h-4 w-4 ml-2" style={{ color: 'var(--ev-primary)' }} />
+          </button>
+        )}
       </div>
 
       {/* Hero Analytics Cards */}
@@ -93,7 +114,7 @@ export default function Dashboard() {
               <p className="ev-label-caps text-[10px]" style={{ color: 'var(--ev-text-muted)' }}>{st.label}</p>
               <p className="ev-data-mono text-2xl font-bold mt-2" style={{ color: st.color }}>{st.value}</p>
             </div>
-            <p className="text-xs mt-2" style={{ color: 'var(--ev-text-muted)' }}>{st.sub}</p>
+            <p className="text-xs mt-2 truncate" style={{ color: 'var(--ev-text-muted)' }}>{st.sub}</p>
           </div>
         ))}
       </div>
@@ -109,68 +130,69 @@ export default function Dashboard() {
                 Active Fleet Telemetry
               </h2>
             </div>
-            <span className="text-xs font-semibold" style={{ color: 'var(--ev-text-muted)' }}>Updated 2m ago</span>
+            <span className="text-xs font-semibold" style={{ color: 'var(--ev-text-muted)' }}>Real-time Link</span>
           </div>
 
-          <div className="space-y-4">
-            {/* Nexon EV Row */}
-            <div className="p-4 rounded-xl space-y-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg bg-ev-primary/10 flex items-center justify-center border border-ev-primary/20">
-                    <CarFront className="h-4.5 w-4.5" style={{ color: 'var(--ev-primary)' }} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold" style={{ color: 'var(--ev-text)' }}>Tata Nexon EV</p>
-                    <p className="text-[10px]" style={{ color: 'var(--ev-text-muted)' }}>Max Long Range · MH-12-EV-9821</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="ev-data-mono text-sm font-bold text-white">78%</p>
-                  <p className="text-[9px] uppercase tracking-wider text-emerald-400 font-bold">Charging</p>
-                </div>
-              </div>
-
-              {/* Progress bar */}
-              <div className="h-2 rounded-full w-full bg-white/5 overflow-hidden">
-                <div className="h-full rounded-full ev-battery-active" style={{ width: '78%' }} />
-              </div>
-
-              <div className="flex justify-between items-center text-xs" style={{ color: 'var(--ev-text-muted)' }}>
-                <span>312 km range est.</span>
-                <span>CCS2 Fast Charger · 50 kW</span>
-              </div>
+          {isLoading && (
+            <div className="flex justify-center items-center py-10">
+              <Loader2 className="h-6 w-6 animate-spin" style={{ color: 'var(--ev-primary)' }} />
             </div>
+          )}
 
-            {/* Ather 450X Row */}
-            <div className="p-4 rounded-xl space-y-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg bg-ev-lime/10 flex items-center justify-center border border-ev-lime/20">
-                    <CarFront className="h-4.5 w-4.5" style={{ color: 'var(--ev-lime)' }} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold" style={{ color: 'var(--ev-text)' }}>Ather 450X</p>
-                    <p className="text-[10px]" style={{ color: 'var(--ev-text-muted)' }}>Gen 3 · MH-12-EV-1102</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="ev-data-mono text-sm font-bold text-white">45%</p>
-                  <p className="text-[9px] uppercase tracking-wider text-white/40 font-bold">Idle</p>
-                </div>
-              </div>
-
-              {/* Progress bar */}
-              <div className="h-2 rounded-full w-full bg-white/5 overflow-hidden">
-                <div className="h-full rounded-full" style={{ width: '45%', background: 'rgba(255,255,255,0.3)' }} />
-              </div>
-
-              <div className="flex justify-between items-center text-xs" style={{ color: 'var(--ev-text-muted)' }}>
-                <span>92 km range est.</span>
-                <span>Last charged 5h ago</span>
-              </div>
+          {!isLoading && vehicles.length === 0 && (
+            <div className="text-center py-10 border border-dashed border-white/10 rounded-2xl">
+              <p className="text-xs" style={{ color: 'var(--ev-text-muted)' }}>No vehicles sync'd yet.</p>
+              <button
+                onClick={() => navigate('/garage')}
+                className="mt-3 text-xs font-bold text-ev-primary"
+                style={{ color: 'var(--ev-primary)' }}
+              >
+                Go to Garage and register your first EV
+              </button>
             </div>
-          </div>
+          )}
+
+          {!isLoading && vehicles.length > 0 && (
+            <div className="space-y-4">
+              {vehicles.map((v) => (
+                <div key={v.id} className="p-4 rounded-xl space-y-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="h-8 w-8 rounded-lg bg-ev-primary/10 flex items-center justify-center border border-ev-primary/20">
+                        <CarFront className="h-4.5 w-4.5" style={{ color: 'var(--ev-primary)' }} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold" style={{ color: 'var(--ev-text)' }}>{v.make} {v.model}</p>
+                        <p className="text-[10px]" style={{ color: 'var(--ev-text-muted)' }}>{v.connector_type} · VIN: {v.vin || 'N/A'}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="ev-data-mono text-sm font-bold text-white">{v.batteryPct}%</p>
+                      <p className="text-[9px] uppercase tracking-wider font-bold" style={{ color: v.status === 'charging' ? 'var(--ev-primary)' : 'rgba(255,255,255,0.4)' }}>
+                        {v.status}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Progress bar */}
+                  <div className="h-2 rounded-full w-full bg-white/5 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${v.status === 'charging' ? 'ev-battery-active' : ''}`}
+                      style={{
+                        width: `${v.batteryPct}%`,
+                        background: v.status !== 'charging' ? 'rgba(255,255,255,0.25)' : undefined
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex justify-between items-center text-xs" style={{ color: 'var(--ev-text-muted)' }}>
+                    <span>{v.rangeKm} km range est.</span>
+                    <span>Max speed: {v.max_charge_power_kw} kW</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Smart Trip Planner Quick Widget */}
@@ -198,7 +220,7 @@ export default function Dashboard() {
 
             <button
               onClick={() => navigate('/trips')}
-              className="ev-btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-1.5"
+              className="ev-btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-1.5 font-semibold"
             >
               Configure AI Route Planner <ArrowRight className="h-3.5 w-3.5" />
             </button>

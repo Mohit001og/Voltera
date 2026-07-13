@@ -469,13 +469,12 @@ export default function VehicleGarage() {
                     </div>
                   </button>
                 );
-              })
-            )}
+              }))}
           </div>
         </div>
 
+        {/* Right Side: Active Premium vehicle card */}
         <div className="space-y-6">
-
           {selectedVehicle ? (
             <div className="space-y-6">
               {/* Premium Card Diagnostics */}

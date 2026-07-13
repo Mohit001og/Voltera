@@ -2,17 +2,21 @@
  * Profile — Voltera
  * Route: /profile
  * Stitch source: "Profile — Voltera" (e92314aa73034a49893472dda018c1a0)
+ *
+ * Merges premium Voltera Profile UI with dynamic backend integrations.
  */
 
 import * as React from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useVehicles } from '@/hooks/useVehicles';
 import {
   User, Mail, ShieldCheck, Car, Zap, ChevronRight,
-  Edit2, Camera, Badge as BadgeIcon,
+  Edit2, Camera, Badge as BadgeIcon, Loader2
 } from 'lucide-react';
 
 export default function Profile() {
   const { user } = useAuth();
+  const { data: dbVehicles = [], isLoading: isVehiclesLoading } = useVehicles();
 
   const displayName = user
     ? [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email.split('@')[0]
@@ -40,7 +44,13 @@ export default function Profile() {
     {
       title: 'EV & Charging',
       items: [
-        { icon: Car,  label: 'My Vehicles',      sub: '2 vehicles registered' },
+        {
+          icon: Car,
+          label: 'My Vehicles',
+          sub: isVehiclesLoading
+            ? 'Loading sync...'
+            : `${dbVehicles.length} ${dbVehicles.length === 1 ? 'vehicle' : 'vehicles'} registered`
+        },
         { icon: Zap,  label: 'Charging Preferences', sub: 'Default connector, max rate' },
         { icon: BadgeIcon, label: 'Membership',  sub: 'Voltera Premium — Active' },
       ],
