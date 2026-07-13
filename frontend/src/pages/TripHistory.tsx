@@ -620,9 +620,9 @@ export default function TripHistory() {
                 <h2 className="font-inter font-semibold text-lg text-white">AI Voyage Configurator</h2>
                 <p className="text-xs" style={{ color: 'var(--ev-text-muted)' }}>Adjust payload and vehicle specs for simulation</p>
               </div>
-              <BadgeIcon className="bg-brand-500/20 text-brand-300 border-brand-500/30 px-3 py-1 font-mono text-[9px] uppercase">
+              <span className="inline-flex items-center rounded-full border bg-brand-500/20 text-brand-300 border-brand-500/30 px-3 py-1 font-mono text-[9px] uppercase">
                 Physics v2.4
-              </BadgeIcon>
+              </span>
             </div>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">

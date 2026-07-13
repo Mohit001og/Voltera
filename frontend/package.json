@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --config vite.config.js",
     "build": "tsc && vite build",
     "lint": "eslint src --report-unused-disable-directives --max-warnings 15",
     "preview": "vite preview",

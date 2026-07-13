@@ -253,7 +253,7 @@ export default function Map({
         </div>
 
         <p className="mt-3.5 text-[9px] font-bold text-foreground-soft font-mono uppercase">
-          Highway corridor: <span className="text-brand-300">{selectedCity.highway}</span>
+          Highway: <span className="text-brand-300">{selectedCity.highway}</span>
         </p>
 
         {/* Amenities Toggles */}

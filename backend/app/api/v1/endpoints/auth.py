@@ -20,7 +20,7 @@ from app.core.security import (
     REFRESH_TOKEN_EXPIRE_DAYS,
 )
 from app.api.v1.schemas import Token, TokenRefreshRequest, UserCreate, UserResponse, SecurityTokenResponse
-from app.repositories.models import UserModel, RefreshTokenModel, SecurityTokenModel
+from app.repositories.models import UserModel, RefreshTokenModel, SecurityTokenModel, VehicleModel
 from app.core.config import settings
 
 router = APIRouter()
@@ -115,6 +115,22 @@ async def register(
     )
     db.add(db_user)
     await db.flush() # populate ID field
+
+    # Seed a starter EV profile so brand-new accounts have a real vehicle
+    # to inspect and edit inside the Garage experience.
+    db.add(
+        VehicleModel(
+            user_id=db_user.id,
+            make="Tata Nexon EV",
+            model="Max",
+            year=2024,
+            battery_capacity_kwh=40.5,
+            max_charge_power_kw=50.0,
+            connector_type="CCS2",
+            vin=None,
+            license_plate=None,
+        )
+    )
 
     verification_token = await _issue_security_token(
         db,

@@ -463,7 +463,7 @@ export default function TripPlanner() {
   const simulationSteps = [
     'Initializing geospatial coordinate indices...',
     'Loading PostGIS SRID-4326 elevation tracks...',
-    `Fetching dynamic thermodynamic battery spec parameters for ${activeVehicle.name}...`,
+    `Fetching dynamic thermodynamic battery spec parameters for ${activeVehicle?.name ?? 'selected vehicle'}...`,
     `Syncing dynamic drag calculations for ${passengerCount} passengers + ${luggageCategory} payload...`,
     'Calculating kinetic regeneration coefficients on descent curves...',
     'Querying live charger queue occupancy telemetry records...',
@@ -895,19 +895,19 @@ export default function TripPlanner() {
                 <Car className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs font-bold text-white leading-none">{activeVehicle.name}</p>
-                <p className="text-[10px] text-foreground-soft mt-1">Make: {activeVehicle.make} • Standard range: {activeVehicle.range} km</p>
+                <p className="text-xs font-bold text-white leading-none">{activeVehicle!.name}</p>
+                <p className="text-[10px] text-foreground-soft mt-1">Make: {activeVehicle!.make} • Standard range: {activeVehicle!.range} km</p>
               </div>
             </div>
             
             <div className="flex gap-4">
               <div className="text-right">
                 <span className="block text-[9px] uppercase tracking-wider font-extrabold text-foreground-muted">Battery Capacity</span>
-                <span className="text-xs font-bold font-mono text-white">{activeVehicle.battery} kWh</span>
+                <span className="text-xs font-bold font-mono text-white">{activeVehicle!.battery} kWh</span>
               </div>
               <div className="text-right border-l border-white/10 pl-4">
                 <span className="block text-[9px] uppercase tracking-wider font-extrabold text-foreground-muted">Max DC Charger Speed</span>
-                <span className="text-xs font-bold font-mono text-emerald-400">{activeVehicle.maxChargeSpeed} kW</span>
+                <span className="text-xs font-bold font-mono text-emerald-400">{activeVehicle!.maxChargeSpeed} kW</span>
               </div>
             </div>
           </div>
@@ -1374,7 +1374,7 @@ export default function TripPlanner() {
                         <p className="mt-1 text-xs text-foreground-soft">Estimated travel: {Math.round(activeRouteProfile.distanceKm / 75)} hr {Math.round((activeRouteProfile.distanceKm % 75) / 1.2)} min</p>
                       </div>
                       <Badge variant="muted" className="font-mono text-xs text-brand-300 border-brand-500/20 bg-brand-500/5">
-                        ~{Math.max(15, startSoc - Math.round(Number(computedMetrics.totalConsumptionKwh) / activeVehicle.battery * 100) + (computedMetrics.stopsRequired * 60))}% SoC
+                        ~{Math.max(15, startSoc - Math.round(Number(computedMetrics.totalConsumptionKwh) / activeVehicle!.battery * 100) + (computedMetrics.stopsRequired * 60))}% SoC
                       </Badge>
                     </div>
                   </div>
@@ -1408,7 +1408,7 @@ export default function TripPlanner() {
             <Card className="border-white/10 bg-background-elevated/80 shadow-xl rounded-3xl overflow-hidden">
               <CardHeader className="pb-3 border-b border-white/5">
                 <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Activity className="h-4.5 w-4.5 text-electric-400" /> {activeVehicle.make} Care Network
+                  <Activity className="h-4.5 w-4.5 text-electric-400" /> {activeVehicle!.make} Care Network
                 </CardTitle>
                 <CardDescription className="text-xs">Authorized diagnostic hubs and active support</CardDescription>
               </CardHeader>
@@ -1431,11 +1431,11 @@ export default function TripPlanner() {
                     <PhoneCall className="h-5 w-5 text-brand-300 shrink-0" />
                     <div>
                       <p className="text-xs font-bold text-white">24/7 Roadside Assist</p>
-                      <p className="text-[10px] font-mono text-foreground-soft font-bold mt-0.5">{activeVehicle.rsa}</p>
+                      <p className="text-[10px] font-mono text-foreground-soft font-bold mt-0.5">{activeVehicle!.rsa}</p>
                     </div>
                   </div>
                   <a
-                    href={`tel:${activeVehicle.rsa}`}
+                    href={`tel:${activeVehicle!.rsa}`}
                     className="px-4 py-2 bg-brand-500 hover:bg-brand-400 text-dark-950 font-bold text-[10px] tracking-wider rounded-xl uppercase transition shrink-0 shadow-md shadow-brand-500/15"
                   >
                     Call RSA

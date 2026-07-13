@@ -145,7 +145,6 @@ export default function Login() {
                     color: 'var(--ev-text)',
                   }}
                   onFocus={e => (e.currentTarget.style.borderColor = 'var(--ev-primary)')}
-                  onBlur={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.10)')}
                   {...register('email')}
                 />
               </div>
@@ -171,7 +170,6 @@ export default function Login() {
                     color: 'var(--ev-text)',
                   }}
                   onFocus={e => (e.currentTarget.style.borderColor = 'var(--ev-primary)')}
-                  onBlur={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.10)')}
                   {...register('password')}
                 />
                 <button

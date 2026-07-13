@@ -256,6 +256,9 @@ export default function Garage() {
               <div>
                 <p className="ev-label-caps text-[10px] mb-2" style={{ color: 'var(--ev-text-muted)' }}>Battery Level</p>
                 <BatteryBar pct={v.batteryPct} />
+                <p className="mt-2 text-xs font-semibold" style={{ color: 'var(--ev-text-muted)' }}>
+                  Pack size: <span style={{ color: 'var(--ev-text)' }}>{v.battery_capacity_kwh} kWh</span>
+                </p>
               </div>
 
               {/* Stats grid */}

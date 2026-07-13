@@ -119,6 +119,8 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
     }
     code, message = mapping.get(exc.status_code, ("UNKNOWN_ERROR", "Something went wrong."))
     detail = exc.detail if isinstance(exc.detail, (str, list, dict)) else None
+    if isinstance(exc.detail, str) and exc.detail.strip():
+        message = exc.detail
     logger.warning(
         "HTTP exception",
         extra={"request_id": request.state.request_id, "path": request.url.path, "status_code": exc.status_code},

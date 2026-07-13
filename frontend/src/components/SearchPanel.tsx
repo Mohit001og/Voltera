@@ -764,7 +764,7 @@ export default function SearchPanel({
                 <option value="CCS2">CCS2 (Standard DC Fast)</option>
                 <option value="TYPE2">Type 2 (Standard AC)</option>
                 <option value="15A AC Socket">15A AC Socket (2W/3W)</option>
-                <option value="GB/T">GB/T (Legacy Fleet DC)</option>
+                <option value="GB/T">GB/T (DC Fast Charging)</option>
               </select>
             </div>
 

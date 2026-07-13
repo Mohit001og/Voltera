@@ -6,7 +6,7 @@
 
 import * as React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Eye, EyeOff, Loader2, Zap, ArrowRight, UserPlus, MailCheck } from 'lucide-react';
@@ -39,7 +39,7 @@ function InputField({
 }: {
   id: string; label: string; type?: string; placeholder?: string;
   autoComplete?: string; error?: string;
-  register: ReturnType<typeof useForm<FormData>['register']>;
+  register: UseFormRegisterReturn;
   onFocus?: React.FocusEventHandler<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }) {
@@ -60,7 +60,6 @@ function InputField({
           color: 'var(--ev-text)',
         }}
         onFocus={e => { e.currentTarget.style.borderColor = 'var(--ev-primary)'; onFocus?.(e); }}
-        onBlur={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.10)'; onBlur?.(e); }}
         {...register}
       />
       <FieldError message={error} />
@@ -217,7 +216,6 @@ export default function Register() {
                   color: 'var(--ev-text)',
                 }}
                 onFocus={e => (e.currentTarget.style.borderColor = 'var(--ev-primary)')}
-                onBlur={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.10)')}
                 {...register('password')}
               />
               <button
@@ -249,7 +247,6 @@ export default function Register() {
                 color: 'var(--ev-text)',
               }}
               onFocus={e => (e.currentTarget.style.borderColor = 'var(--ev-primary)')}
-              onBlur={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.10)')}
               {...register('confirmPassword')}
             />
             <FieldError message={errors.confirmPassword?.message} />

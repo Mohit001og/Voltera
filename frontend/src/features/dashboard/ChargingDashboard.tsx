@@ -216,7 +216,13 @@ export default function ChargingDashboard({ onNavigate }: ChargingDashboardProps
   ] : state === 'location' ? [
     <MetricCard icon={<MapPin className="h-4 w-4" />} label="Nearby Chargers" value={`${stations.length} live`} note="Chargers within your current radius." />,
     <MetricCard icon={<Zap className="h-4 w-4" />} label="Live Availability" value={stations.length ? 'Updated now' : 'Waiting'} note="Shown only when there is charger data to display." tone="electric" />,
-    <MetricCard icon={<TrendingUp className="h-4 w-4" />} label="Price Comparison" value={firstPolicy ? `₹${formatCurrency(firstPolicy.price_per_kwh)}/kWh` : 'No data'} note="Comparison appears only when a tariff is available." tone="amber" />,
+    <MetricCard
+      icon={<TrendingUp className="h-4 w-4" />}
+      label="Price Comparison"
+      value={firstPolicy ? `₹${formatCurrency(firstPolicy.price_per_kwh)}/kWh` : 'No tariff data available'}
+      note="Comparison appears only when a tariff is available."
+      tone="amber"
+    />,
     <MetricCard icon={<Star className="h-4 w-4" />} label="Community Reports" value="Trusted" note="Reports from drivers near your location." tone="emerald" />,
   ] : state === 'trip' ? [
     <MetricCard icon={<Route className="h-4 w-4" />} label="Route" value="Planned" note="Your trip route is active and ready for review." />,

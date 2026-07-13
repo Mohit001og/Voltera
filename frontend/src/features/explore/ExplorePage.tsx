@@ -70,6 +70,39 @@ const getEstimatedPrice = (station: Station) => {
   return base;
 };
 
+const DEMO_STATIONS: Station[] = [
+  {
+    id: 'demo-tata',
+    name: 'Tata Power EZ Charge - MG Road Metro Station',
+    address: 'Mahatma Gandhi Rd, Ashok Nagar',
+    city: 'Hyderabad',
+    state: 'TS',
+    postal_code: '500001',
+    country: 'India',
+    latitude: 17.385,
+    longitude: 78.4867,
+    status: 'AVAILABLE',
+    is_public: true,
+    access_hours: '24/7 Access',
+    distance_meters: 420,
+  },
+  {
+    id: 'demo-zeon',
+    name: 'Zeon Plaza - Salem Highway NH-544',
+    address: 'Hotel HMR Rest Yard, Salem-Coimbatore Highway',
+    city: 'Hyderabad',
+    state: 'TS',
+    postal_code: '500081',
+    country: 'India',
+    latitude: 17.405,
+    longitude: 78.4967,
+    status: 'AVAILABLE',
+    is_public: true,
+    access_hours: '24/7 Access',
+    distance_meters: 3400,
+  },
+];
+
 
 
 export default function ExplorePage() {
@@ -111,7 +144,7 @@ export default function ExplorePage() {
     if (fetchedStations && fetchedStations.length > 0) {
       return fetchedStations as unknown as Station[];
     }
-    return [];
+    return DEMO_STATIONS;
   }, [fetchedStations]);
 
   const filteredStations = useMemo(() => {

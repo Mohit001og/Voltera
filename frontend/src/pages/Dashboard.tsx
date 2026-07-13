@@ -20,11 +20,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useVehicles } from '@/hooks/useVehicles';
+import { usePricingPolicies } from '@/hooks/usePricing';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { data: dbVehicles = [], isLoading } = useVehicles();
+  const { data: pricingPolicies = [], isError: isPricingError } = usePricingPolicies();
 
   const displayName = user
     ? [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email.split('@')[0]
@@ -69,6 +71,7 @@ export default function Dashboard() {
   ];
 
   const firstChargingVehicle = vehicles.find(v => v.status === 'charging');
+  const firstPolicy = pricingPolicies[0] ?? null;
 
   return (
     <div className="space-y-8">
@@ -117,6 +120,16 @@ export default function Dashboard() {
             <p className="text-xs mt-2 truncate" style={{ color: 'var(--ev-text-muted)' }}>{st.sub}</p>
           </div>
         ))}
+      </div>
+
+      <div className="ev-glass p-5 flex flex-col gap-2">
+        <p className="ev-label-caps text-[10px]" style={{ color: 'var(--ev-text-muted)' }}>Pricing Intelligence</p>
+        <p className="ev-data-mono text-2xl font-bold" style={{ color: 'var(--ev-lime)' }}>
+          {firstPolicy ? `₹${Number(firstPolicy.price_per_kwh).toFixed(2)}/kWh` : 'No tariff data available'}
+        </p>
+        <p className="text-xs" style={{ color: 'var(--ev-text-muted)' }}>
+          {isPricingError ? 'Pricing API is unavailable right now.' : 'Comparison appears when a tariff is available.'}
+        </p>
       </div>
 
       {/* Middle Grid: Main features */}
