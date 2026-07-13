@@ -16,7 +16,7 @@ import {
   isAuthError,
   isValidationError,
   isApiError,
-  ApiError,
+  VolteraApiError,
   type ValidationError,
 } from '@/lib/api';
 
@@ -43,7 +43,7 @@ function getColor(error: unknown): string {
 }
 
 function getMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
+  if (error instanceof VolteraApiError) return error.message;
   return 'An unexpected error occurred. Please try again.';
 }
 

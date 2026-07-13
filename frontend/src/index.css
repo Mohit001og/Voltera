@@ -1,3 +1,6 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -12,6 +15,27 @@
     --foreground-muted: 203 213 225;
     --foreground-soft: 148 163 184;
     --border: 255 255 255 / 0.1;
+
+    /* ── Stitch / Voltera Kinetic System custom properties ──────────────── */
+    --ev-primary:        #00f0ff;
+    --ev-lime:           #c3f400;
+    --ev-lime-dim:       #abd600;
+    --ev-on-primary:     #00363a;
+    --ev-on-lime:        #283500;
+    --ev-surface:        #131314;
+    --ev-surface-low:    #1c1b1c;
+    --ev-surface-mid:    #201f20;
+    --ev-surface-high:   #2a2a2b;
+    --ev-surface-top:    #353436;
+    --ev-surface-bright: #3a393a;
+    --ev-surface-lowest: #0e0e0f;
+    --ev-text:           #e5e2e3;
+    --ev-text-muted:     #b9cacb;
+    --ev-outline:        #849495;
+    --ev-outline-dim:    #3b494b;
+    --ev-error:          #ffb4ab;
+    --ev-error-bg:       #93000a;
+    --ev-tint:           #00dbe9;
   }
 
   .theme-light {
@@ -319,3 +343,97 @@ button:disabled {
     background-image: none;
   }
 }
+
+/* ─── Voltera Kinetic System — Component Utilities ───────────────────────── */
+
+/* Glass card — Stitch Level 1 elevation */
+.ev-glass {
+  background: rgba(26, 28, 30, 0.4);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ev-glass:hover {
+  border-color: rgba(0, 240, 255, 0.35);
+  box-shadow: 0 0 40px rgba(0, 240, 255, 0.08);
+}
+
+/* Primary button — solid cyan, no gradient */
+.ev-btn-primary {
+  background-color: var(--ev-primary);
+  color: var(--ev-on-primary);
+  border-radius: 8px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: opacity 0.18s ease, box-shadow 0.18s ease;
+}
+.ev-btn-primary:hover:not(:disabled) {
+  opacity: 0.88;
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.30);
+}
+
+/* Ghost / secondary button */
+.ev-btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--ev-text);
+  border-radius: 8px;
+  font-weight: 600;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.ev-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(0, 240, 255, 0.30);
+}
+
+/* Label caps — Geist, uppercase, wide tracking */
+.ev-label-caps {
+  font-family: 'Geist Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* Data mono — Geist for live metrics */
+.ev-data-mono {
+  font-family: 'Geist Mono', monospace;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* Battery gauge segments */
+.ev-battery-active {
+  background: linear-gradient(90deg, var(--ev-primary), var(--ev-lime));
+}
+.ev-battery-inactive {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Charging pulse animation */
+@keyframes chargingPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.4); }
+  50%       { box-shadow: 0 0 0 10px rgba(0, 240, 255, 0); }
+}
+.ev-charging-pulse {
+  animation: chargingPulse 1.8s infinite ease-in-out;
+}
+
+/* Input focus signal */
+.ev-input {
+  background: rgba(26, 28, 30, 0.5);
+  border: none;
+  border-bottom: 1px solid var(--ev-outline-dim);
+  color: var(--ev-text);
+  transition: border-color 0.2s ease;
+}
+.ev-input:focus {
+  outline: none;
+  border-bottom-color: var(--ev-primary);
+}
+

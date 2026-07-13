@@ -45,11 +45,35 @@ export default {
           800: '#39404c',
           900: '#1e232b', // Background dark
           950: '#0f1115', // Base pitch dark
-        }
+        },
+        // ── Stitch / Voltera Kinetic System tokens ─────────────────────────
+        ev: {
+          primary:       '#00f0ff', // Electric Cyan — active states, charging
+          lime:          '#c3f400', // Cyber Lime — "Go" states, efficient range
+          'lime-dim':    '#abd600',
+          surface:       '#131314', // Page background
+          'surface-dim': '#131314',
+          'surface-low': '#1c1b1c',
+          'surface-mid': '#201f20', // Default card
+          'surface-high':'#2a2a2b', // Elevated card
+          'surface-top': '#353436', // Top-most container
+          'surface-bright':'#3a393a',
+          'surface-lowest':'#0e0e0f',
+          text:          '#e5e2e3', // on-surface
+          'text-muted':  '#b9cacb', // on-surface-variant
+          outline:       '#849495',
+          'outline-dim': '#3b494b',
+          error:         '#ffb4ab',
+          'error-bg':    '#93000a',
+          'on-primary':  '#00363a',
+          'on-lime':     '#283500',
+        },
       },
       fontFamily: {
         sans: ['Manrope', 'sans-serif'],
         display: ['Outfit', 'sans-serif'],
+        inter: ['Inter', 'sans-serif'],   // Stitch headline / body
+        geist: ['Geist', 'monospace'],    // Stitch label-caps / data-mono
       },
       boxShadow: {
         'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.37)',

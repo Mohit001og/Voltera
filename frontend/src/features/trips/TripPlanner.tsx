@@ -924,7 +924,6 @@ export default function TripPlanner() {
         </CardContent>
       </Card>
 
-      {/* Simulated Monospace Diagnostics Logger Overlay */}
       {isGenerating && (
         <Card className="border-brand-500/20 bg-brand-500/5 p-6 rounded-[28px] shadow-2xl relative overflow-hidden animate-pulse">
           <div className="absolute top-0 right-0 p-4">
