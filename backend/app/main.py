@@ -58,6 +58,22 @@ def _error_payload(request: Request, status_code: int, message: str, code: str, 
     return payload
 
 
+def _validation_fields(errors: list[dict[str, Any]]) -> list[dict[str, str]]:
+    fields: list[dict[str, str]] = []
+    for err in errors:
+        loc = ".".join(str(p) for p in err.get("loc", []) if p != "body")
+        fields.append({"field": loc or "body", "message": err.get("msg", "Invalid value")})
+    return fields
+
+
+def _detail_fields(detail: Any | None) -> list[dict[str, str]] | None:
+    if isinstance(detail, dict):
+        fields = detail.get("fields")
+        if isinstance(fields, list):
+            return fields
+    return None
+
+
 @app.middleware("http")
 async def request_context_middleware(request: Request, call_next):
     request.state.request_id = _request_id(request)
@@ -75,7 +91,12 @@ async def request_context_middleware(request: Request, call_next):
         )
         response = JSONResponse(
             status_code=500,
-            content=_error_payload(request, 500, "The server encountered an unexpected error.", "INTERNAL_SERVER_ERROR"),
+            content=_error_payload(
+                request,
+                500,
+                "The server encountered an unexpected error.",
+                "INTERNAL_SERVER_ERROR",
+            ),
         )
     response.headers["x-request-id"] = request.state.request_id
     response.headers["x-correlation-id"] = request.state.correlation_id
@@ -119,25 +140,28 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
     }
     code, message = mapping.get(exc.status_code, ("UNKNOWN_ERROR", "Something went wrong."))
     detail = exc.detail if isinstance(exc.detail, (str, list, dict)) else None
+    fields = _detail_fields(detail)
     if isinstance(exc.detail, str) and exc.detail.strip():
         message = exc.detail
+    elif fields:
+        message = "Please review the highlighted fields and try again."
     logger.warning(
         "HTTP exception",
         extra={"request_id": request.state.request_id, "path": request.url.path, "status_code": exc.status_code},
     )
+    payload_detail: Any | None = detail
+    if fields is not None:
+        payload_detail = {"fields": fields}
     return JSONResponse(
         status_code=exc.status_code,
-        content=_error_payload(request, exc.status_code, message, code, detail=detail),
+        content=_error_payload(request, exc.status_code, message, code, detail=payload_detail),
         headers=getattr(exc, "headers", None),
     )
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-    fields = []
-    for err in exc.errors():
-        loc = ".".join(str(p) for p in err.get("loc", []) if p != "body")
-        fields.append({"field": loc or "body", "message": err.get("msg", "Invalid value")})
+    fields = _validation_fields(exc.errors())
     return JSONResponse(
         status_code=422,
         content=_error_payload(

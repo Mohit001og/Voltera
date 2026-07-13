@@ -33,8 +33,8 @@ async def update_user_me(
         existing_user = result.scalars().first()
         if existing_user:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already in use"
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email already in use.",
             )
         current_user.email = user_in.email
 

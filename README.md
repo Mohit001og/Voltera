@@ -9,7 +9,7 @@ Voltera is a production-quality, scalable EV Charging Intelligence Platform desi
 ### Backend
 - **Core Framework**: [FastAPI](https://fastapi.tiangolo.com/) (Python 3.11)
 - **Database/ORM**: [SQLAlchemy 2.0](https://www.sqlalchemy.org/) & [Alembic](https://alembic.sqlalchemy.org/) (Migrations)
-- **Geospatial Support**: [PostgreSQL](https://www.postgresql.org/) + [PostGIS](https://postgis.net/) (via [GeoAlchemy2](https://geoalchemy2.readthedocs.io/))
+- **Database**: SQLite for standard development, with [GeoAlchemy2](https://geoalchemy2.readthedocs.io/) handling geospatial fields
 - **Data Validation**: [Pydantic v2](https://docs.pydantic.dev/)
 
 ### Frontend
@@ -109,16 +109,47 @@ Make sure you have [Docker](https://www.docker.com/) and [Docker Compose](https:
    ```
 
    This command launches:
-   - **PostgreSQL / PostGIS** on port `5432`
    - **FastAPI Backend** on port `8000` (reloads dynamically on code changes)
    - **React Frontend** on port `5173` (with Vite Hot Module Replacement)
+
+### Standard Dev Workflow
+
+Use Docker Compose for day-to-day development:
+
+```bash
+docker compose up
+```
+
+Before starting Docker, make sure no local `npm run dev` or manual `uvicorn` process is already using ports `5173` or `8000`. A leftover local process can shadow the Compose services and make the app look stale.
+
+If the UI or API looks out of date after starting Compose, run:
+
+```bash
+netstat -ano | findstr :5173
+netstat -ano | findstr :8000
+```
+
+Then stop any competing local process before restarting `docker compose up`.
+
+Stop the stack with:
+
+```bash
+docker compose down
+```
+
+View logs for a specific service:
+
+```bash
+docker compose logs -f backend
+docker compose logs -f frontend
+```
 
 ### Accessing the Applications
 
 - **Frontend Client**: [http://localhost:5173](http://localhost:5173)
 - **Interactive API Documentation (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
 - **Alternative Redoc Documentation**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
-- **Database Connection**: `postgresql://postgres:postgrespassword_change_me@localhost:5432/voltera`
+- **Database File**: `backend/data/voltera.db` when running with Docker Compose
 
 ---
 

@@ -32,8 +32,8 @@ async def create_vehicle(
         existing_vin = result.scalars().first()
         if existing_vin:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A vehicle with this VIN is already registered."
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A vehicle with this VIN is already registered.",
             )
             
     db_vehicle = VehicleModel(
@@ -84,7 +84,7 @@ async def get_vehicle(
     if vehicle.user_id != current_user.id and current_user.role != "ADMIN":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions to access this vehicle profile"
+            detail="You do not have permission to access this vehicle.",
         )
         
     return vehicle
@@ -110,7 +110,7 @@ async def update_vehicle(
     if vehicle.user_id != current_user.id and current_user.role != "ADMIN":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions to modify this vehicle profile"
+            detail="You do not have permission to modify this vehicle.",
         )
         
     # Check duplicate VIN if updating to a new VIN
@@ -119,8 +119,8 @@ async def update_vehicle(
         existing_vin = vin_result.scalars().first()
         if existing_vin:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A vehicle with this VIN is already registered."
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A vehicle with this VIN is already registered.",
             )
         vehicle.vin = vehicle_in.vin
 
@@ -164,7 +164,7 @@ async def delete_vehicle(
     if vehicle.user_id != current_user.id and current_user.role != "ADMIN":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions to delete this vehicle profile"
+            detail="You do not have permission to delete this vehicle.",
         )
         
     await db.delete(vehicle)

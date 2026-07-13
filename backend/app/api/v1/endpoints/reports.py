@@ -78,7 +78,7 @@ async def create_station_report(
     if not station:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Charging station not found",
+            detail="Charging station not found.",
         )
 
     # 2. Check duplicate submission (same user & station within last 15 minutes)
@@ -168,7 +168,7 @@ async def list_station_reports(
     if not station:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Charging station not found",
+            detail="Charging station not found.",
         )
 
     # Base query
@@ -227,7 +227,7 @@ async def moderate_report(
     if not report:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Crowdsourced report not found",
+            detail="Crowdsourced report not found.",
         )
 
     report.moderation_status = mod_in.moderation_status

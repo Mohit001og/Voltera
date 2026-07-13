@@ -24,7 +24,7 @@ async def get_current_user(
     """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
+        detail="Could not validate credentials.",
         headers={"WWW-Authenticate": "Bearer"},
     )
     
@@ -60,8 +60,8 @@ async def get_current_active_user(
     """Verifies that the authenticated user's account is active."""
     if not current_user.is_active:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, 
-            detail="Inactive user"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account is inactive.",
         )
     return current_user
 
@@ -80,6 +80,6 @@ class RoleChecker:
         if current_user.role not in self.allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="You do not have permission to access this resource",
+                detail="You do not have permission to access this resource.",
             )
         return current_user

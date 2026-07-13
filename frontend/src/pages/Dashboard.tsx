@@ -35,7 +35,7 @@ export default function Dashboard() {
   // Process vehicles to add mock UI characteristics for display
   const vehicles = React.useMemo(() => {
     return dbVehicles.map((dbV, index) => {
-      const batteryPct = (parseInt(dbV.id.slice(0, 2), 16) % 40) + 50; // mock SoC
+      const batteryPct = Math.min(88, Math.max(52, Math.round(Number(dbV.battery_capacity_kwh ?? 0) * 1.8) + index * 3));
       const status: 'charging' | 'idle' | 'driving' =
         index === 0 ? 'charging' : index === 1 ? 'driving' : 'idle';
       const rangeKm = Math.round(dbV.battery_capacity_kwh * 7.5 * (batteryPct / 100));

@@ -87,7 +87,7 @@ async def update_station(
     station = result.scalars().first()
     
     if not station:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Station not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Charging station not found.")
 
     # Keep track of updated coordinates
     lon, lat = _get_coords(station.location)
@@ -141,7 +141,7 @@ async def delete_station(
     station = result.scalars().first()
     
     if not station:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Station not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Charging station not found.")
         
     await db.delete(station)
     await db.commit()
@@ -266,7 +266,7 @@ async def get_station(id: UUID, db: AsyncSession = Depends(get_db)) -> Any:
     station = result.scalars().first()
     
     if not station:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Station not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Charging station not found.")
         
     lon, lat = _get_coords(station.location)
     return {
