@@ -32,6 +32,8 @@ interface Post {
   liked: boolean;
 }
 
+type IconComponent = React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+
 const SLOTS: Slot[] = [
   { id: 'sl1', bay: 'Bay A-1', time: '6:00 PM – 8:00 PM', status: 'mine',      user: 'You' },
   { id: 'sl2', bay: 'Bay A-2', time: '6:00 PM – 8:00 PM', status: 'booked',    user: 'Ravi K.' },
@@ -47,7 +49,7 @@ const POSTS: Post[] = [
   { id: 'p3', author: 'Kiran Nair',  initials: 'KN', time: 'Yesterday', body: 'Monthly bill came in — ₹340 average per vehicle. Much better than expected with the smart charging schedule.', likes: 8,  replies: 2, liked: false },
 ];
 
-const slotColor: Record<Slot['status'], { bg: string; border: string; label: string; labelColor: string; icon: React.ElementType }> = {
+const slotColor: Record<Slot['status'], { bg: string; border: string; label: string; labelColor: string; icon: IconComponent }> = {
   available: { bg: 'rgba(255,255,255,0.04)',  border: 'rgba(255,255,255,0.10)',  label: 'Available',  labelColor: 'var(--ev-text-muted)', icon: CheckCircle2 },
   booked:    { bg: 'rgba(255,255,255,0.04)',  border: 'rgba(132,148,149,0.30)',  label: 'Booked',     labelColor: 'var(--ev-text-muted)', icon: Clock },
   mine:      { bg: 'rgba(0,240,255,0.08)',    border: 'rgba(0,240,255,0.25)',    label: 'Your Slot',  labelColor: 'var(--ev-primary)',    icon: CheckCircle2 },

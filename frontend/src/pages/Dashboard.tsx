@@ -21,6 +21,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useVehicles } from '@/hooks/useVehicles';
 import { usePricingPolicies } from '@/hooks/usePricing';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -63,11 +64,11 @@ export default function Dashboard() {
 
   // Quick navigation items
   const quickNavs = [
-    { label: 'Explore Map', desc: 'Find live charging points', path: '/explore', icon: Zap, color: '#00f0ff' },
-    { label: 'My Garage', desc: 'Manage your EV fleet spec', path: '/garage', icon: CarFront, color: '#c3f400' },
+    { label: 'Explore Map', desc: 'Find live charging points', path: '/explore', icon: Zap, color: 'var(--voltera-accent-electric)' },
+    { label: 'My Garage', desc: 'Manage your EV fleet spec', path: '/garage', icon: CarFront, color: 'var(--voltera-accent-amber-soft)' },
     { label: 'Trip Planner', desc: 'Compute physics corridor routes', path: '/trips', icon: Route, color: '#ffffff' },
-    { label: 'Wallet & Payments', desc: 'Top up & transaction invoices', path: '/wallet', icon: Wallet, color: '#c3f400' },
-    { label: 'Community slots', desc: 'Society charger reservations', path: '/community', icon: Building2, color: '#00f0ff' },
+    { label: 'Wallet & Payments', desc: 'Top up & transaction invoices', path: '/wallet', icon: Wallet, color: 'var(--voltera-accent-amber-soft)' },
+    { label: 'Community slots', desc: 'Society charger reservations', path: '/community', icon: Building2, color: 'var(--voltera-accent-electric)' },
   ];
 
   const firstChargingVehicle = vehicles.find(v => v.status === 'charging');
@@ -153,16 +154,18 @@ export default function Dashboard() {
           )}
 
           {!isLoading && vehicles.length === 0 && (
-            <div className="text-center py-10 border border-dashed border-white/10 rounded-2xl">
-              <p className="text-xs" style={{ color: 'var(--ev-text-muted)' }}>No vehicles sync'd yet.</p>
-              <button
-                onClick={() => navigate('/garage')}
-                className="mt-3 text-xs font-bold text-ev-primary"
-                style={{ color: 'var(--ev-primary)' }}
-              >
-                Go to Garage and register your first EV
-              </button>
-            </div>
+            <EmptyState
+              title="No vehicles sync'd yet"
+              description="Add your first EV in Garage to unlock charging insights, range estimates, and trip planning."
+              action={(
+                <button
+                  onClick={() => navigate('/garage')}
+                  className="ev-btn-primary px-4 py-2 text-xs font-semibold"
+                >
+                  Add a vehicle
+                </button>
+              )}
+            />
           )}
 
           {!isLoading && vehicles.length > 0 && (

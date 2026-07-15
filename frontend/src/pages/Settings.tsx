@@ -12,6 +12,8 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 
+type IconComponent = React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+
 function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
     <button
@@ -44,7 +46,7 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 function SettingsRow({
   icon: Icon, label, sub, toggle, value, onToggle, onClick, danger,
 }: {
-  icon: React.ElementType;
+  icon: IconComponent;
   label: string;
   sub?: string;
   toggle?: boolean;
