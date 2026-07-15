@@ -30,6 +30,29 @@ export interface VehicleResponse {
   updated_at: string;
 }
 
+export interface VehicleCatalogResponse {
+  id: string;
+  make: string;
+  model: string;
+  variant: string | null;
+  body_type: string | null;
+  battery_capacity_kwh: number | null;
+  usable_battery_kwh: number | null;
+  range_km: number | null;
+  real_world_range_km: number | null;
+  efficiency_wh_per_km: number | null;
+  ac_charging_kw: number | null;
+  dc_charging_kw: number | null;
+  dc_charging_time_hours: number | null;
+  connector_type: ConnectorType;
+  price_inr_lakh: number | null;
+  top_speed_kmph: number | null;
+  boot_space_litres: number | null;
+  power_kw: number | null;
+  year: number | null;
+  parse_notes: string | null;
+}
+
 export interface VehicleCreate {
   make: string;
   model: string;

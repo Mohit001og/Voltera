@@ -6,10 +6,27 @@ from sqlalchemy.future import select
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_active_user
-from app.api.v1.schemas import VehicleCreate, VehicleUpdate, VehicleResponse
-from app.repositories.models import UserModel, VehicleModel
+from app.api.v1.schemas import VehicleCreate, VehicleUpdate, VehicleResponse, VehicleCatalogResponse
+from app.repositories.models import UserModel, VehicleModel, VehicleCatalogModel
 
 router = APIRouter()
+
+
+@router.get("/catalog", response_model=List[VehicleCatalogResponse])
+async def list_vehicle_catalog(db: AsyncSession = Depends(get_db)) -> Any:
+    """Public list of the India EV catalog."""
+    result = await db.execute(select(VehicleCatalogModel).order_by(VehicleCatalogModel.make, VehicleCatalogModel.model))
+    return result.scalars().all()
+
+
+@router.get("/catalog/{id}", response_model=VehicleCatalogResponse)
+async def get_vehicle_catalog_item(id: UUID, db: AsyncSession = Depends(get_db)) -> Any:
+    """Public detail view for a catalog vehicle."""
+    result = await db.execute(select(VehicleCatalogModel).where(VehicleCatalogModel.id == id))
+    vehicle = result.scalars().first()
+    if not vehicle:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vehicle not found")
+    return vehicle
 
 
 def _normalize_connector_type(value: str) -> str:
@@ -62,6 +79,16 @@ async def list_vehicles(
     result = await db.execute(select(VehicleModel).where(VehicleModel.user_id == current_user.id))
     vehicles = result.scalars().all()
     return vehicles
+
+
+@router.get("/owned", response_model=List[VehicleResponse])
+async def list_owned_vehicles(
+    current_user: UserModel = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    """Compatibility endpoint for authenticated vehicle profiles."""
+    result = await db.execute(select(VehicleModel).where(VehicleModel.user_id == current_user.id))
+    return result.scalars().all()
 
 
 @router.get("/{id}", response_model=VehicleResponse)

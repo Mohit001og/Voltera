@@ -105,6 +105,31 @@ class VehicleResponse(VehicleBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class VehicleCatalogResponse(BaseModel):
+    id: UUID
+    make: str
+    model: str
+    variant: Optional[str] = None
+    body_type: Optional[str] = None
+    battery_capacity_kwh: Optional[float] = None
+    usable_battery_kwh: Optional[float] = None
+    range_km: Optional[float] = None
+    real_world_range_km: Optional[float] = None
+    efficiency_wh_per_km: Optional[float] = None
+    ac_charging_kw: Optional[float] = None
+    dc_charging_kw: Optional[float] = None
+    dc_charging_time_hours: Optional[float] = None
+    connector_type: str
+    price_inr_lakh: Optional[float] = None
+    top_speed_kmph: Optional[float] = None
+    boot_space_litres: Optional[float] = None
+    power_kw: Optional[float] = None
+    year: Optional[int] = None
+    parse_notes: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # ==============================================================================
 # Charging Station Schemas
 # ==============================================================================

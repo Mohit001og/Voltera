@@ -16,7 +16,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/api';
 import { vehiclesService } from '@/services';
 
-import type { VehicleCreate, VehicleResponse, VehicleUpdate } from '@/types';
+import type { VehicleCreate, VehicleResponse, VehicleUpdate, VehicleCatalogResponse } from '@/types';
 
 // ─── Queries ───────────────────────────────────────────────────────────────
 
@@ -26,6 +26,24 @@ export function useVehicles() {
     queryKey: queryKeys.vehicles.all,
     queryFn: () => vehiclesService.listVehicles(),
     staleTime: 60_000, // Vehicle list is stable — 60 s freshness window
+  });
+}
+
+/** Browse the public EV catalog used by Garage. */
+export function useVehicleCatalog() {
+  return useQuery<VehicleCatalogResponse[]>({
+    queryKey: [...queryKeys.vehicles.all, 'catalog'],
+    queryFn: () => vehiclesService.listCatalog(),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useVehicleCatalogItem(id: string) {
+  return useQuery<VehicleCatalogResponse>({
+    queryKey: [...queryKeys.vehicles.detail(id), 'catalog'],
+    queryFn: () => vehiclesService.getCatalogVehicle(id),
+    enabled: !!id,
+    staleTime: 5 * 60_000,
   });
 }
 

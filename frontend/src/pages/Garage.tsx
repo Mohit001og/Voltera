@@ -13,13 +13,15 @@ import {
 } from 'lucide-react';
 import {
   useVehicles,
+  useVehicleCatalog,
   useCreateVehicle,
   useUpdateVehicle,
   useDeleteVehicle
 } from '@/hooks/useVehicles';
-import type { VehicleResponse, ConnectorType } from '@/types';
+import { ApiErrorBanner } from '@/components/ui/ApiErrorBanner';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { VehicleResponse, VehicleCatalogResponse, ConnectorType } from '@/types';
 
-// Hardcoded colors to cycle through for aesthetics
 const VEHICLE_COLORS = ['#00f0ff', '#c3f400', '#a855f7', '#3b82f6'];
 
 function BatteryBar({ pct }: { pct: number }) {
@@ -42,8 +44,8 @@ function BatteryBar({ pct }: { pct: number }) {
 function StatusPill({ status }: { status: 'idle' | 'charging' | 'driving' }) {
   const map = {
     charging: { label: 'Charging', color: 'var(--ev-primary)', bg: 'rgba(0,240,255,0.12)' },
-    idle:     { label: 'Idle',     color: 'var(--ev-text-muted)', bg: 'rgba(255,255,255,0.06)' },
-    driving:  { label: 'Driving',  color: 'var(--ev-lime)',  bg: 'rgba(195,244,0,0.12)' },
+    idle: { label: 'Idle', color: 'var(--ev-text-muted)', bg: 'rgba(255,255,255,0.06)' },
+    driving: { label: 'Driving', color: 'var(--ev-lime)', bg: 'rgba(195,244,0,0.12)' },
   };
   const s = map[status] ?? map.idle;
   return (
@@ -57,11 +59,11 @@ function StatusPill({ status }: { status: 'idle' | 'charging' | 'driving' }) {
 }
 
 export default function Garage() {
-  const { data: dbVehicles = [], isLoading } = useVehicles();
+  const { data: dbVehicles = [], isLoading, error, refetch } = useVehicles();
+  const { data: catalogVehicles = [], isLoading: isCatalogLoading } = useVehicleCatalog();
   const createMutation = useCreateVehicle();
   const deleteMutation = useDeleteVehicle();
 
-  // Dialog and form state
   const [isEditorOpen, setIsEditorOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const updateMutation = useUpdateVehicle(editingId || '');
@@ -72,15 +74,20 @@ export default function Garage() {
     year: 2026,
     batteryKwh: 40.5,
     maxPowerKw: 50,
+    estimatedRangeKm: '',
+    efficiencyKmPerKwh: '',
     connector: 'CCS2' as ConnectorType,
     vin: '',
     licensePlate: '',
   });
+  const [modelQuery, setModelQuery] = React.useState('');
+  const [selectedCatalogId, setSelectedCatalogId] = React.useState('other');
+  const [isModelMenuOpen, setIsModelMenuOpen] = React.useState(false);
+  const modelFieldRef = React.useRef<HTMLDivElement | null>(null);
 
   const vehicles = React.useMemo(() => {
     return dbVehicles.map((dbV, index) => {
-      // Deterministic dynamic properties based on UUID
-      const batteryPct = (parseInt(dbV.id.slice(0, 2), 16) % 40) + 50; // mock SoC
+      const batteryPct = (parseInt(dbV.id.slice(0, 2), 16) % 40) + 50;
       const status: 'charging' | 'idle' | 'driving' =
         index === 0 ? 'charging' : index === 1 ? 'driving' : 'idle';
       const rangeKm = Math.round(dbV.battery_capacity_kwh * 7.5 * (batteryPct / 100));
@@ -100,12 +107,17 @@ export default function Garage() {
 
   const openAdd = () => {
     setEditingId(null);
+    setSelectedCatalogId('other');
+    setModelQuery('');
+    setIsModelMenuOpen(false);
     setForm({
       make: '',
       model: '',
       year: 2026,
       batteryKwh: 40.5,
       maxPowerKw: 50,
+      estimatedRangeKm: '',
+      efficiencyKmPerKwh: '',
       connector: 'CCS2',
       vin: '',
       licensePlate: '',
@@ -115,12 +127,17 @@ export default function Garage() {
 
   const openEdit = (v: typeof vehicles[number]) => {
     setEditingId(v.id);
+    setSelectedCatalogId('other');
+    setModelQuery('');
+    setIsModelMenuOpen(false);
     setForm({
       make: v.make,
       model: v.model,
       year: v.year,
       batteryKwh: v.battery_capacity_kwh,
       maxPowerKw: v.max_charge_power_kw,
+      estimatedRangeKm: '',
+      efficiencyKmPerKwh: '',
       connector: v.connector_type,
       vin: v.vin || '',
       licensePlate: v.license_plate || '',
@@ -170,15 +187,66 @@ export default function Garage() {
     }
   };
 
+  const handleCatalogSelection = (vehicle: VehicleCatalogResponse | null) => {
+    if (!vehicle) {
+      setSelectedCatalogId('other');
+      setModelQuery('');
+      setForm((current) => ({ ...current, model: '' }));
+      setIsModelMenuOpen(false);
+      return;
+    }
+
+    setSelectedCatalogId(vehicle.id);
+    setModelQuery(`${vehicle.make} ${vehicle.model}`);
+    setForm((current) => ({
+      ...current,
+      model: `${vehicle.make} ${vehicle.model}`,
+      batteryKwh: vehicle.battery_capacity_kwh ?? current.batteryKwh,
+      maxPowerKw: vehicle.dc_charging_kw ?? current.maxPowerKw,
+      estimatedRangeKm: vehicle.real_world_range_km != null
+        ? String(vehicle.real_world_range_km)
+        : vehicle.range_km != null
+          ? String(vehicle.range_km)
+          : '',
+      efficiencyKmPerKwh: vehicle.efficiency_wh_per_km ? (1000 / Number(vehicle.efficiency_wh_per_km)).toFixed(1) : '',
+      connector: vehicle.connector_type ?? current.connector,
+    }));
+    setIsModelMenuOpen(false);
+  };
+
   const avgBattery = vehicles.length
     ? Math.round(vehicles.reduce((s, v) => s + v.batteryPct, 0) / vehicles.length)
     : 0;
 
   const totalRange = vehicles.reduce((s, v) => s + v.rangeKm, 0);
+  const selectedCatalogVehicle = React.useMemo(
+    () => catalogVehicles.find((vehicle) => vehicle.id === selectedCatalogId) ?? null,
+    [catalogVehicles, selectedCatalogId],
+  );
+  const filteredCatalogVehicles = React.useMemo(() => {
+    const query = modelQuery.trim().toLowerCase();
+    const list = query
+      ? catalogVehicles.filter((vehicle) => {
+          const label = `${vehicle.make} ${vehicle.model}`.toLowerCase();
+          const variant = (vehicle.variant ?? '').toLowerCase();
+          return label.includes(query) || variant.includes(query);
+        })
+      : catalogVehicles;
+    return list.slice(0, 12);
+  }, [catalogVehicles, modelQuery]);
+
+  React.useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (modelFieldRef.current && !modelFieldRef.current.contains(event.target as Node)) {
+        setIsModelMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   return (
     <div className="space-y-6">
-      {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
           <p className="ev-label-caps text-[11px] mb-1" style={{ color: 'var(--ev-primary)' }}>Fleet Management</p>
@@ -197,7 +265,6 @@ export default function Garage() {
         </button>
       </div>
 
-      {/* Summary bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { label: 'Vehicles', value: vehicles.length.toString(), color: 'var(--ev-primary)' },
@@ -212,15 +279,56 @@ export default function Garage() {
         ))}
       </div>
 
-      {/* Loading state */}
+      {error && (
+        <ApiErrorBanner
+          error={error}
+          onRetry={() => refetch()}
+        />
+      )}
+
       {isLoading && (
-        <div className="flex justify-center items-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--ev-primary)' }} />
+        <div className="grid gap-5 lg:grid-cols-2">
+          {Array.from({ length: 2 }).map((_, index) => (
+            <div key={index} className="ev-glass p-6 flex flex-col gap-5">
+              <div className="flex items-start justify-between">
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-6 w-40" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+                <Skeleton className="h-12 w-12 rounded-xl" />
+              </div>
+
+              <div className="space-y-2">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-32" />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                {Array.from({ length: 3 }).map((__, statIndex) => (
+                  <div
+                    key={statIndex}
+                    className="rounded-xl p-3 flex flex-col gap-2"
+                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}
+                  >
+                    <Skeleton className="h-4 w-4" />
+                    <Skeleton className="h-4 w-12" />
+                    <Skeleton className="h-3 w-10" />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between pt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <Skeleton className="h-3 w-28" />
+                <Skeleton className="h-6 w-32" />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Vehicle cards */}
-      {!isLoading && (
+      {!isLoading && !error && (
         <div className="grid gap-5 lg:grid-cols-2">
           {vehicles.map(v => (
             <div
@@ -228,7 +336,6 @@ export default function Garage() {
               className="ev-glass p-6 flex flex-col gap-5 relative group"
               style={{ borderColor: v.status === 'charging' ? 'rgba(0,240,255,0.25)' : undefined }}
             >
-              {/* Header */}
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
@@ -252,7 +359,6 @@ export default function Garage() {
                 </div>
               </div>
 
-              {/* Battery */}
               <div>
                 <p className="ev-label-caps text-[10px] mb-2" style={{ color: 'var(--ev-text-muted)' }}>Battery Level</p>
                 <BatteryBar pct={v.batteryPct} />
@@ -261,12 +367,11 @@ export default function Garage() {
                 </p>
               </div>
 
-              {/* Stats grid */}
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { icon: Gauge,       label: 'Range',     value: `${v.rangeKm} km` },
-                  { icon: Thermometer, label: 'Temp',      value: `${v.tempC}°C` },
-                  { icon: Activity,    label: 'Odometer',  value: `${(v.odometer / 1000).toFixed(1)}k km` },
+                  { icon: Gauge, label: 'Range', value: `${v.rangeKm} km` },
+                  { icon: Thermometer, label: 'Temp', value: `${v.tempC}°C` },
+                  { icon: Activity, label: 'Odometer', value: `${(v.odometer / 1000).toFixed(1)}k km` },
                 ].map(({ icon: Icon, label, value }) => (
                   <div
                     key={label}
@@ -280,7 +385,6 @@ export default function Garage() {
                 ))}
               </div>
 
-              {/* Footer / Actions */}
               <div className="flex items-center justify-between pt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                 <span className="text-xs" style={{ color: 'var(--ev-text-muted)' }}>
                   Plate: <span style={{ color: 'var(--ev-text)' }}>{v.license_plate || 'N/A'}</span>
@@ -304,7 +408,6 @@ export default function Garage() {
             </div>
           ))}
 
-          {/* Add vehicle placeholder */}
           <button
             onClick={openAdd}
             className="ev-glass flex flex-col items-center justify-center gap-3 p-10 opacity-60 hover:opacity-100 transition-opacity"
@@ -324,14 +427,13 @@ export default function Garage() {
         </div>
       )}
 
-      {/* Quick actions */}
       <div className="ev-glass p-5">
         <p className="ev-label-caps text-[11px] mb-4" style={{ color: 'var(--ev-primary)' }}>Quick Actions</p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { icon: Battery,  label: 'Schedule Charge' },
+            { icon: Battery, label: 'Schedule Charge' },
             { icon: Settings, label: 'Vehicle Settings' },
-            { icon: Gauge,    label: 'Diagnostics' },
+            { icon: Gauge, label: 'Diagnostics' },
             { icon: Activity, label: 'Analytics' },
           ].map(({ icon: Icon, label }) => (
             <button
@@ -345,7 +447,6 @@ export default function Garage() {
         </div>
       </div>
 
-      {/* Editor / Add Modal Dialog */}
       {isEditorOpen && (
         <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 px-4 py-6 backdrop-blur-sm">
           <div
@@ -383,14 +484,57 @@ export default function Garage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-white/70 mb-1.5">Model</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Nexon EV / 450X"
-                    value={form.model}
-                    onChange={e => setForm(f => ({ ...f, model: e.target.value }))}
-                    className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
-                  />
+                  <div ref={modelFieldRef} className="relative">
+                    <input
+                      type="text"
+                      required
+                      placeholder={isCatalogLoading ? 'Loading catalog…' : 'Search EV models'}
+                      value={selectedCatalogId === 'other' ? form.model : modelQuery}
+                      onChange={(e) => {
+                        setSelectedCatalogId('other');
+                        setModelQuery(e.target.value);
+                        setForm((current) => ({ ...current, model: e.target.value }));
+                        setIsModelMenuOpen(true);
+                      }}
+                      onFocus={() => setIsModelMenuOpen(true)}
+                      className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                    />
+
+                    {isModelMenuOpen && (
+                      <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border border-white/10 bg-[#1b1d20] shadow-2xl backdrop-blur-xl">
+                        <div className="max-h-64 overflow-auto">
+                          {isCatalogLoading ? (
+                            <div className="px-3 py-3 text-xs text-white/60">Loading vehicle catalog…</div>
+                          ) : filteredCatalogVehicles.length > 0 ? (
+                            filteredCatalogVehicles.map((vehicle) => (
+                              <button
+                                key={vehicle.id}
+                                type="button"
+                                onClick={() => handleCatalogSelection(vehicle)}
+                                className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-white/80 hover:bg-white/5"
+                              >
+                                <span>{vehicle.make} {vehicle.model}</span>
+                                <span className="text-[10px] uppercase tracking-wide text-white/40">
+                                  {vehicle.connector_type}
+                                </span>
+                              </button>
+                            ))
+                          ) : (
+                            <div className="px-3 py-3 text-xs text-white/60">No matches found.</div>
+                          )}
+                        </div>
+                        <div className="border-t border-white/10">
+                          <button
+                            type="button"
+                            onClick={() => handleCatalogSelection(null)}
+                            className="w-full px-3 py-2 text-left text-xs font-semibold text-white/80 hover:bg-white/5"
+                          >
+                            Other / not listed
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -434,6 +578,8 @@ export default function Garage() {
                   <input
                     type="number"
                     placeholder="453"
+                    value={form.estimatedRangeKm}
+                    onChange={(e) => setForm((current) => ({ ...current, estimatedRangeKm: e.target.value }))}
                     className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
                   />
                 </div>
@@ -443,6 +589,8 @@ export default function Garage() {
                     type="number"
                     step="0.1"
                     placeholder="7.4"
+                    value={form.efficiencyKmPerKwh}
+                    onChange={(e) => setForm((current) => ({ ...current, efficiencyKmPerKwh: e.target.value }))}
                     className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
                   />
                 </div>

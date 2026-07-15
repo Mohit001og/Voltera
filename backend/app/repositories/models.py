@@ -256,6 +256,43 @@ class ChargingConnectorModel(Base):
     )
 
 
+class VehicleCatalogModel(Base):
+    """Public vehicle catalog populated from the India EV dataset."""
+    __tablename__ = "vehicle_catalog"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    make = Column(String(100), nullable=False, index=True)
+    model = Column(String(100), nullable=False, index=True)
+    variant = Column(String(150), nullable=True)
+    body_type = Column(String(100), nullable=True)
+    battery_capacity_kwh = Column(Numeric(6, 2), nullable=True)
+    usable_battery_kwh = Column(Numeric(6, 2), nullable=True)
+    range_km = Column(Numeric(6, 1), nullable=True)
+    real_world_range_km = Column(Numeric(6, 1), nullable=True)
+    efficiency_wh_per_km = Column(Numeric(8, 1), nullable=True)
+    ac_charging_kw = Column(Numeric(6, 2), nullable=True)
+    dc_charging_kw = Column(Numeric(6, 2), nullable=True)
+    dc_charging_time_hours = Column(Numeric(6, 2), nullable=True)
+    connector_type = Column(
+        Enum("CCS1", "CCS2", "CHADEMO", "NACS", "TYPE2", name="vehicle_catalog_connector_type"),
+        nullable=False,
+        default="CCS2",
+    )
+    price_inr_lakh = Column(Numeric(8, 2), nullable=True)
+    top_speed_kmph = Column(Numeric(6, 1), nullable=True)
+    boot_space_litres = Column(Numeric(6, 1), nullable=True)
+    power_kw = Column(Numeric(8, 2), nullable=True)
+    year = Column(Integer, nullable=True)
+    raw_source = Column(JSON, nullable=True)
+    parse_notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("idx_vehicle_catalog_make_model", "make", "model", unique=True),
+    )
+
+
 class ChargingSessionModel(Base):
     """Individual charging history tracking logs."""
     __tablename__ = "charging_sessions"

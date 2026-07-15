@@ -15,9 +15,19 @@
  */
 
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
-import type { VehicleCreate, VehicleResponse, VehicleUpdate } from '@/types';
+import type { VehicleCreate, VehicleResponse, VehicleUpdate, VehicleCatalogResponse } from '@/types';
 
 export const vehiclesService = {
+  /** Public catalog of EV models for browsing. */
+  async listCatalog(): Promise<VehicleCatalogResponse[]> {
+    return apiGet<VehicleCatalogResponse[]>('/vehicles/catalog');
+  },
+
+  /** Public catalog item details. */
+  async getCatalogVehicle(id: string): Promise<VehicleCatalogResponse> {
+    return apiGet<VehicleCatalogResponse>(`/vehicles/catalog/${id}`);
+  },
+
   /** List all EV profiles registered to the current user. */
   async listVehicles(): Promise<VehicleResponse[]> {
     return apiGet<VehicleResponse[]>('/vehicles');
