@@ -9,6 +9,8 @@ import { Bell, Zap, BatteryCharging, MapPin, AlertTriangle, CheckCircle2, Chevro
 
 type NotifType = 'charge' | 'alert' | 'info' | 'success';
 
+type IconComponent = React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+
 interface Notif {
   id: string;
   type: NotifType;
@@ -29,7 +31,7 @@ const INITIAL: Notif[] = [
   { id: 'n8', type: 'success', title: 'Wallet Topped Up',        body: '₹500 added to Voltera wallet. Balance: ₹1,240.', time: '2 days ago', read: true },
 ];
 
-const typeConfig: Record<NotifType, { icon: React.ElementType; color: string; bg: string }> = {
+const typeConfig: Record<NotifType, { icon: IconComponent; color: string; bg: string }> = {
   charge:  { icon: BatteryCharging, color: 'var(--ev-primary)', bg: 'rgba(0,240,255,0.10)' },
   alert:   { icon: AlertTriangle,   color: 'var(--ev-error)',   bg: 'rgba(255,180,171,0.10)' },
   info:    { icon: MapPin,          color: 'var(--ev-text-muted)', bg: 'rgba(255,255,255,0.06)' },

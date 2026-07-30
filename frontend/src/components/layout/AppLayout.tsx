@@ -81,8 +81,9 @@ export default function AppLayout() {
         aria-hidden="true"
         style={{
           background:
-            'radial-gradient(circle at 15% 15%, rgba(0,240,255,0.07), transparent 45%),' +
-            'radial-gradient(circle at 85% 85%, rgba(195,244,0,0.04), transparent 45%)',
+            'radial-gradient(circle at 15% 15%, rgba(33,212,253,0.07), transparent 45%),' +
+            'radial-gradient(circle at 85% 85%, rgba(245,158,11,0.05), transparent 45%),' +
+            'radial-gradient(circle at 50% 0%, rgba(127,196,252,0.04), transparent 38%)',
         }}
       />
       <div className="pointer-events-none fixed inset-0 surface-grid opacity-[0.10]" aria-hidden="true" />
@@ -90,12 +91,12 @@ export default function AppLayout() {
       {/* ── Top Header ──────────────────────────────────────────────────────── */}
       <header
         className="sticky top-0 z-[1010] shrink-0"
-        style={{
-          background: 'rgba(19,19,20,0.85)',
-          backdropFilter: 'blur(24px)',
-          WebkitBackdropFilter: 'blur(24px)',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
-        }}
+          style={{
+            background: 'rgba(10, 15, 24, 0.82)',
+            backdropFilter: 'blur(24px)',
+            WebkitBackdropFilter: 'blur(24px)',
+            borderBottom: '1px solid rgba(255,255,255,0.08)',
+          }}
       >
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           {/* Logo */}
@@ -106,7 +107,7 @@ export default function AppLayout() {
           >
             <div
               className="flex h-9 w-9 items-center justify-center rounded-xl"
-              style={{ background: 'var(--ev-primary)', boxShadow: '0 0 16px rgba(0,240,255,0.35)' }}
+              style={{ background: 'linear-gradient(135deg, var(--ev-primary), #3ba4f9)', boxShadow: '0 0 16px rgba(33,212,253,0.28)' }}
             >
               <Zap className="h-4 w-4" style={{ color: 'var(--ev-on-primary)' }} />
             </div>
@@ -209,14 +210,14 @@ export default function AppLayout() {
                   cn(
                     'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all',
                     isActive
-                      ? 'text-ev-primary bg-ev-primary/10 border border-ev-primary/20'
+                      ? 'text-ev-primary bg-[linear-gradient(135deg,rgba(33,212,253,0.14),rgba(59,164,249,0.08))] border border-white/10 shadow-[0_0_0_1px_rgba(33,212,253,0.08)]'
                       : 'text-ev-text-muted hover:text-ev-text hover:bg-white/6 border border-transparent'
                   )
                 }
                 style={({ isActive }) => ({
                   color: isActive ? 'var(--ev-primary)' : 'var(--ev-text-muted)',
-                  background: isActive ? 'rgba(0,240,255,0.08)' : undefined,
-                  borderColor: isActive ? 'rgba(0,240,255,0.18)' : 'transparent',
+                  background: isActive ? 'linear-gradient(135deg, rgba(33,212,253,0.12), rgba(127,196,252,0.06))' : undefined,
+                  borderColor: isActive ? 'rgba(33,212,253,0.18)' : 'transparent',
                 })}
                 aria-label={label}
               >
@@ -231,14 +232,14 @@ export default function AppLayout() {
             <div
               className="mt-4 rounded-xl p-3"
               style={{
-                background: 'rgba(0,240,255,0.05)',
-                border: '1px solid rgba(0,240,255,0.12)',
+                background: 'linear-gradient(135deg, rgba(33,212,253,0.05), rgba(245,158,11,0.03))',
+                border: '1px solid rgba(33,212,253,0.12)',
               }}
             >
               <div className="flex items-center gap-2.5">
                 <div
                   className="h-8 w-8 flex items-center justify-center rounded-full text-xs font-bold shrink-0"
-                  style={{ background: 'rgba(0,240,255,0.15)', border: '1px solid rgba(0,240,255,0.25)', color: 'var(--ev-primary)' }}
+                    style={{ background: 'rgba(33,212,253,0.15)', border: '1px solid rgba(33,212,253,0.25)', color: 'var(--ev-primary)' }}
                 >
                   {initials}
                 </div>
@@ -259,7 +260,7 @@ export default function AppLayout() {
                 <div className="flex flex-col items-center gap-3">
                   <div
                     className="h-8 w-8 animate-spin rounded-full"
-                    style={{ border: '2px solid rgba(0,240,255,0.2)', borderTopColor: 'var(--ev-primary)' }}
+                    style={{ border: '2px solid rgba(33,212,253,0.2)', borderTopColor: 'var(--ev-primary)' }}
                   />
                   <p className="ev-label-caps text-[10px]" style={{ color: 'var(--ev-text-muted)' }}>Loading</p>
                 </div>

@@ -20,6 +20,7 @@ import {
 } from '@/hooks/useVehicles';
 import { ApiErrorBanner } from '@/components/ui/ApiErrorBanner';
 import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
 import type { VehicleResponse, VehicleCatalogResponse, ConnectorType } from '@/types';
 
 const VEHICLE_COLORS = ['#00f0ff', '#c3f400', '#a855f7', '#3b82f6'];
@@ -408,21 +409,17 @@ export default function Garage() {
             </div>
           ))}
 
-          <button
-            onClick={openAdd}
-            className="ev-glass flex flex-col items-center justify-center gap-3 p-10 opacity-60 hover:opacity-100 transition-opacity"
-            style={{ border: '1px dashed rgba(255,255,255,0.14)' }}
-          >
-            <div
-              className="flex h-12 w-12 items-center justify-center rounded-xl"
-              style={{ background: 'rgba(255,255,255,0.05)' }}
-            >
-              <Plus className="h-6 w-6" style={{ color: 'var(--ev-text-muted)' }} />
-            </div>
-            <div className="text-center">
-              <p className="font-semibold text-sm" style={{ color: 'var(--ev-text)' }}>Add a vehicle</p>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--ev-text-muted)' }}>Connect your EV to start tracking</p>
-            </div>
+          <button onClick={openAdd} className="text-left">
+            <EmptyState
+              title="Add a vehicle"
+              description="Connect your EV to start tracking battery health, range, and charging status."
+              action={(
+                <span className="ev-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold">
+                  <Plus className="h-4 w-4" />
+                  Register EV
+                </span>
+              )}
+            />
           </button>
         </div>
       )}
@@ -450,10 +447,9 @@ export default function Garage() {
       {isEditorOpen && (
         <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 px-4 py-6 backdrop-blur-sm">
           <div
-            className="w-full max-w-xl rounded-2xl p-6 shadow-2xl space-y-4"
+            className="w-full max-w-xl rounded-[28px] p-6 shadow-2xl space-y-4 ev-glass"
             style={{
-              background: 'rgba(26,28,30,0.92)',
-              border: '1px solid rgba(255,255,255,0.12)',
+              background: 'rgba(10, 15, 24, 0.92)',
               backdropFilter: 'blur(24px)',
             }}
           >
@@ -497,11 +493,11 @@ export default function Garage() {
                         setIsModelMenuOpen(true);
                       }}
                       onFocus={() => setIsModelMenuOpen(true)}
-                      className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                      className="ev-input w-full rounded-lg px-3 py-2 text-xs"
                     />
 
                     {isModelMenuOpen && (
-                      <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border border-white/10 bg-[#1b1d20] shadow-2xl backdrop-blur-xl">
+                      <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border border-white/10 bg-[rgba(10,15,24,0.98)] shadow-2xl backdrop-blur-xl">
                         <div className="max-h-64 overflow-auto">
                           {isCatalogLoading ? (
                             <div className="px-3 py-3 text-xs text-white/60">Loading vehicle catalog…</div>
@@ -511,7 +507,7 @@ export default function Garage() {
                                 key={vehicle.id}
                                 type="button"
                                 onClick={() => handleCatalogSelection(vehicle)}
-                                className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-white/80 hover:bg-white/5"
+                              className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-white/80 hover:bg-white/5"
                               >
                                 <span>{vehicle.make} {vehicle.model}</span>
                                 <span className="text-[10px] uppercase tracking-wide text-white/40">
@@ -546,7 +542,7 @@ export default function Garage() {
                     required
                     value={form.year}
                     onChange={e => setForm(f => ({ ...f, year: parseInt(e.target.value) || 2026 }))}
-                    className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                    className="ev-input w-full rounded-lg px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
@@ -557,7 +553,7 @@ export default function Garage() {
                     required
                     value={form.batteryKwh}
                     onChange={e => setForm(f => ({ ...f, batteryKwh: parseFloat(e.target.value) || 40.5 }))}
-                    className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                    className="ev-input w-full rounded-lg px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
@@ -567,7 +563,7 @@ export default function Garage() {
                     required
                     value={form.maxPowerKw}
                     onChange={e => setForm(f => ({ ...f, maxPowerKw: parseInt(e.target.value) || 50 }))}
-                    className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                    className="ev-input w-full rounded-lg px-3 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -580,7 +576,7 @@ export default function Garage() {
                     placeholder="453"
                     value={form.estimatedRangeKm}
                     onChange={(e) => setForm((current) => ({ ...current, estimatedRangeKm: e.target.value }))}
-                    className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                    className="ev-input w-full rounded-lg px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
@@ -591,7 +587,7 @@ export default function Garage() {
                     placeholder="7.4"
                     value={form.efficiencyKmPerKwh}
                     onChange={(e) => setForm((current) => ({ ...current, efficiencyKmPerKwh: e.target.value }))}
-                    className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                    className="ev-input w-full rounded-lg px-3 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -604,7 +600,7 @@ export default function Garage() {
                   placeholder="CCS2"
                   value={form.connector}
                   onChange={e => setForm(f => ({ ...f, connector: e.target.value }))}
-                  className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                  className="ev-input w-full rounded-lg px-3 py-2 text-xs"
                 />
               </div>
 
@@ -616,7 +612,7 @@ export default function Garage() {
                     placeholder="17-character VIN"
                     value={form.vin}
                     onChange={e => setForm(f => ({ ...f, vin: e.target.value }))}
-                    className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                    className="ev-input w-full rounded-lg px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
@@ -626,7 +622,7 @@ export default function Garage() {
                     placeholder="KA-03-EV-1234"
                     value={form.licensePlate}
                     onChange={e => setForm(f => ({ ...f, licensePlate: e.target.value }))}
-                    className="w-full rounded-lg px-3 py-2 text-xs bg-white/5 border border-white/10 outline-none text-white focus:border-ev-primary"
+                    className="ev-input w-full rounded-lg px-3 py-2 text-xs"
                   />
                 </div>
               </div>
